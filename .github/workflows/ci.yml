@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    # The dev and docs groups are floor-pinned, so what pip resolves moves
+    # without a commit here; weekly, so a new pytest major shows up as a red
+    # run instead of as the first push after four quiet months.
+    - cron: "17 5 * * 1"
 
 permissions:
   contents: read
