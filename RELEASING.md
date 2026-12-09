@@ -79,17 +79,15 @@ means the regeneration is its own step before the pre-flight.
 ## Phase 3 — The full pre-flight
 
 This is everything the push to `main` will run, run locally first. CI runs
-seven jobs (lint, test, bare, plotter, plugin, docs); the local gate is the
-three commands below, plus a clean tree. The bare, plotter and plugin jobs
+seven jobs (lint, test, bare, plotter, plugin, docs, build); the local gate is
+the three commands below, plus a clean tree. The bare, plotter and plugin jobs
 are not worth reproducing locally for a release-cut — they fail on a
 packaging change or a sneaked-in hard dependency, neither of which a
 version-stamp commit introduces — but they will run on the push, so the
 version stamp and the docs are what you are checking.
 
 - [ ] `make check` — ruff, ruff-format, mypy (strict), and the full pytest
-      suite. 4525 tests at the time of writing; the count is in
-      `tests/test_gendocs.py`'s registry-backed catalog, so it moves with
-      the motif count. This is the gate CI's `lint` and `test` jobs run.
+      suite. This is the gate CI's `lint` and `test` jobs run.
 - [ ] `make docs-check` — re-runs `gendocs.py` and fails if
       `docs/catalog.md` or `docs/assets` differ from what is committed. If
       it fails, the catalog in Phase 2 was not regenerated or not amended
@@ -116,8 +114,8 @@ version stamp and the docs are what you are checking.
 
 ## Phase 4 — Merge, tag, push
 
-The convention is to merge the release branch into `main` with `--no-ff`, 
-tag the merge commit, and push both. The tag push triggers 
+The convention is to merge the release branch into `main` with `--no-ff`,
+tag the merge commit, and push both. The tag push triggers
 `.github/workflows/publish.yml`; the `main` push triggers `ci.yml` and `docs.yml`.
 
 - [ ] `git checkout main`

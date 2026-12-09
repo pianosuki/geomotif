@@ -101,7 +101,7 @@ Removals happen in major releases only, and the changelog lists every one.
 
 ## Python versions
 
-The floor is **3.12**, and 3.12, 3.13 and 3.14 are tested on Linux, macOS and
-Windows on every push. Raising the floor is a minor release, not a major one:
+The floor is **3.12**, and 3.12, 3.13, 3.14 and 3.15 are tested on Linux, macOS
+and Windows on every push. Raising the floor is a minor release, not a major one:
 dropping an interpreter that is out of support does not break code, only
 installations, and pip resolves that correctly on its own.
