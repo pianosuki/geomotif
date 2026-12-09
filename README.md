@@ -416,7 +416,7 @@ make docs-serve                 # the documentation site, with live reload
 
 `make docs-gen` regenerates the derived documentation and `make docs-check`
 fails if the committed part of it has fallen behind the code. Both run in CI,
-along with the test suite on 3.12/3.13/3.14 across Linux, macOS and Windows, a
+along with the test suite on 3.12/3.13/3.14/3.15 across Linux, macOS and Windows, a
 job that installs the package with no extras at all, and a job that installs
 `examples/plugin/` into a clean environment.
 
