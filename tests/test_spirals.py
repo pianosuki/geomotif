@@ -19,6 +19,7 @@ from geomotif.motifs import (
     TheodorusSpiral,
 )
 from geomotif.motifs.spirals import _fresnel
+from tests.assertions import points_approx
 
 
 def gaps(points):
@@ -207,7 +208,7 @@ def test_a_clockwise_spiral_mirrors_its_counter_clockwise_twin():
     # opposite ray. The curve still winds the other way, which is the point.
     right = list(ArchimedeanSpiral().with_turns(2).build())
     left = list(ArchimedeanSpiral().with_turns(2, clockwise=True).build())
-    assert [(-x, y) for x, y in right] == pytest.approx(left)
+    assert [(-x, y) for x, y in right] == points_approx(left)
 
 
 def test_with_turns_keeps_every_other_parameter():
@@ -249,7 +250,7 @@ def test_the_golden_spiral_widens_by_phi_every_quarter_turn():
 def test_the_golden_spiral_is_a_logarithmic_spiral_with_a_fixed_growth():
     golden = GoldenSpiral(a=2.0).build()
     same = LogarithmicSpiral(a=2.0, b=GoldenSpiral.GROWTH).with_turns(2).build()
-    assert list(golden) == pytest.approx(list(same))
+    assert list(golden) == points_approx(same)
 
 
 def test_fermat_squares_its_radius_against_the_angle():
@@ -266,7 +267,7 @@ def test_the_second_fermat_arm_is_the_first_reflected_through_the_center():
     design = FermatSpiral(center=(5.0, -3.0)).build()
     first, second = design.paths
     mirrored = [(10.0 - x, -6.0 - y) for x, y in first.points]
-    assert list(second.points) == pytest.approx(mirrored)
+    assert list(second.points) == points_approx(mirrored)
 
 
 def test_one_fermat_arm_can_be_asked_for():

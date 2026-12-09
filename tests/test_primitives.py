@@ -21,6 +21,7 @@ from geomotif.motifs.primitives import (
     StarPolygon,
     Superellipse,
 )
+from tests.assertions import points_approx
 
 
 def only_path(motif):
@@ -237,7 +238,7 @@ def test_an_inner_ratio_outside_the_unit_interval_is_rejected(ratio):
 def test_a_superellipse_of_exponent_two_is_an_ellipse():
     superellipse = list(Superellipse(exponent=2.0, rx=40.0, ry=20.0).build())
     ellipse = list(Ellipse(rx=40.0, ry=20.0).build())
-    assert superellipse == pytest.approx(ellipse)
+    assert superellipse == points_approx(ellipse)
 
 
 @pytest.mark.parametrize("exponent", [0.5, 1.0, 2.5, 4.0, 8.0])
@@ -253,8 +254,8 @@ def test_a_superellipse_needs_a_positive_exponent():
 
 
 def test_a_squircle_is_the_fourth_power_superellipse():
-    assert list(Squircle(radius=25.0).build()) == pytest.approx(
-        list(Superellipse(exponent=4.0, rx=25.0, ry=25.0).build())
+    assert list(Squircle(radius=25.0).build()) == points_approx(
+        Superellipse(exponent=4.0, rx=25.0, ry=25.0).build()
     )
 
 
@@ -269,7 +270,7 @@ def test_a_squircle_encloses_more_than_a_circle_of_the_same_radius():
 def test_an_egg_without_taper_is_an_ellipse():
     egg = list(Egg(length=80.0, width=50.0, taper=0.0).build())
     ellipse = list(Ellipse(rx=40.0, ry=25.0).build())
-    assert egg == pytest.approx(ellipse)
+    assert egg == points_approx(ellipse)
 
 
 def test_an_egg_is_fatter_at_one_end():
