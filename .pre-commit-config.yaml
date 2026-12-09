@@ -1,16 +1,20 @@
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.16.0
+    rev: v0.17.6
     hooks:
       - id: ruff-check
         args: [--fix]
       - id: ruff-format
 
   - repo: https://github.com/pre-commit/mirrors-mypy
-    rev: v2.3.0
+    rev: v2.4.1
     hooks:
       - id: mypy
-        additional_dependencies: ["matplotlib>=3.10"]
+        # The example plugin is its own distribution and imports a published
+        # geomotif, so it is not checked here; pyproject's mypy targets are
+        # src, tests and tools, and this mirrors them.
+        exclude: ^examples/
+        additional_dependencies: ["matplotlib>=3.10", "pytest>=8"]
         args: []
 
   - repo: https://github.com/pre-commit/pre-commit-hooks

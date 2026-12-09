@@ -116,8 +116,8 @@ version stamp and the docs are what you are checking.
 
 ## Phase 4 — Merge, tag, push
 
-The convention is to merge the release branch into `main` with `--no-ff`, 
-tag the merge commit, and push both. The tag push triggers 
+The convention is to merge the release branch into `main` with `--no-ff`,
+tag the merge commit, and push both. The tag push triggers
 `.github/workflows/publish.yml`; the `main` push triggers `ci.yml` and `docs.yml`.
 
 - [ ] `git checkout main`
