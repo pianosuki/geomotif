@@ -4,6 +4,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.2] — 2026-12-09
+
+Python 3.15 joins the supported interpreters, and the suite runs again on
+pytest 9.2, which rejects the nested `pytest.approx` comparisons six tests
+were written with.
+
+### Added
+
+- Python 3.15 is tested on Linux, macOS and Windows, declared in the wheel
+  metadata, and used for the build job.
+
+### Fixed
+
+- The `LICENSE` file names the correct copyright holder.
+- Six tests compare point sequences coordinate-wise instead of handing
+  `pytest.approx` a nested container.
+
 ## [1.3.1] — 2026-08-04
 
 The 1.3.0 catalog built cleanly only on Python 3.13+ while still declaring
@@ -843,6 +860,7 @@ this name or number; `geomotif` 1.0.0 is the first release of anything.
 - Optional matplotlib helpers (`geomotif.plotting`) behind the `plot` extra.
 - `geomotif-demo` console command / `python -m geomotif` showcase.
 
+[1.3.2]: https://github.com/pianosuki/geomotif/releases/tag/v1.3.2
 [1.3.1]: https://github.com/pianosuki/geomotif/releases/tag/v1.3.1
 [1.3.0]: https://github.com/pianosuki/geomotif/releases/tag/v1.3.0
 [1.2.2]: https://github.com/pianosuki/geomotif/releases/tag/v1.2.2
