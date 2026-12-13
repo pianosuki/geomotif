@@ -44,6 +44,7 @@ __all__ = [
     "HyperbolicSpiral",
     "Lituus",
     "LogarithmicSpiral",
+    "SpiralArray",
     "SpiralBase",
     "SpiralBetween",
     "TheodorusSpiral",
@@ -675,3 +676,78 @@ def _fresnel_rational(z: float) -> tuple[float, float]:
         0.5 + f * math.sin(phase) - g * math.cos(phase),
         0.5 - f * math.cos(phase) - g * math.sin(phase),
     )
+
+
+@register("spiral.array", family="spiral")
+@dataclass(frozen=True, slots=True)
+class SpiralArray(Motif):
+    """Equally spaced spiral arms between two radii.
+
+    By default, twenty arms spiral inward. Swap the radii to draw
+    outward or negate the sweep to reverse the direction of rotation.
+    Each vertex has the same parameter on every arm, so a height function
+    can ripple across the whole array without reordering the strokes.
+
+    Parameters
+    ----------
+    strands : int, optional
+        Number of arms around one turn.
+    start_radius, end_radius : float, optional
+        Nonnegative radii at the ends of each arm.
+    theta_span, phase : float, optional
+        Signed sweep along an arm and starting angle of the first arm, in radians.
+    power : float, optional
+        Positive exponent on the radial interpolation parameter. A value of
+        one gives Archimedean arms.
+    resolution : int, optional
+        Number of straight segments per arm.
+    """
+
+    strands: int = field(default=20, metadata=Range(1, 64))
+    start_radius: float = field(default=8.1, metadata=Range(0.0, 20.0))
+    end_radius: float = field(default=0.47, metadata=Range(0.0, 20.0))
+    theta_span: float = field(default=4.0, metadata=Range(-math.tau * 3, math.tau * 3))
+    phase: float = field(default=0.0, metadata=Range(-math.pi, math.pi))
+    power: float = field(default=1.0, metadata=Range(0.1, 5.0))
+    resolution: int = field(default=64, metadata=Range(1, 256))
+
+    def __post_init__(self) -> None:
+        for name in ("strands", "resolution"):
+            count = getattr(self, name)
+            if type(count) is not int or count < 1:
+                raise ValueError(f"{name} must be a positive integer, got {count!r}")
+        if self.strands * (self.resolution + 1) > 1_000_000:
+            raise ValueError("spiral array exceeds one million vertices")
+        for name in ("start_radius", "end_radius", "theta_span", "phase", "power"):
+            value = getattr(self, name)
+            if not math.isfinite(value):
+                raise ValueError(f"{name} must be finite, got {value!r}")
+        if self.start_radius < 0 or self.end_radius < 0:
+            raise ValueError("radii must be nonnegative")
+        if self.power <= 0:
+            raise ValueError("power must be positive")
+
+    def _arm(self, index: int) -> Path:
+        phase = self.phase
+        # Reduce oversized angles independently so adding the arm offset or
+        # the sweep can still change the resulting direction.
+        if math.ulp(phase) > 1e-12:
+            phase = math.atan2(math.sin(phase), math.cos(phase))
+        angle = math.tau * index / self.strands + phase
+        reduce_sweep = math.ulp(self.theta_span) > 1e-12
+
+        def position(u: float) -> Point:
+            t = u**self.power
+            radius = (1 - t) * self.start_radius + t * self.end_radius
+            sweep = self.theta_span * u
+            if reduce_sweep:
+                sweep = math.atan2(math.sin(sweep), math.cos(sweep))
+            theta = angle + sweep
+            return radius * math.cos(theta), radius * math.sin(theta)
+
+        return Path(densify(position, samples=self.resolution))
+
+    @override
+    def build(self) -> Design:
+        """Return one open path per arm, in counterclockwise order."""
+        return Design(tuple(map(self._arm, range(self.strands))), meta=spec(self))

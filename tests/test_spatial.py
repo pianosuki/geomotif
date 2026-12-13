@@ -3,9 +3,56 @@ import math
 import pytest
 
 from geomotif import Design, Path, from_spec, styled, to_dxf, to_spec, to_svg
+from geomotif.core import registry
+from geomotif.motifs import SpiralArray
 from geomotif.spatial import Camera, Design3, Path3, lift
 
 ORIGIN = (0, 0, 0)
+
+
+def test_pool_winding_and_projection_match_the_reference_frame():
+    # Check the first vertex in world coordinates and on a 1280 by 720 canvas.
+    flat = registry.create("spiral.array").build()
+    assert len(flat.paths) == 20
+    lifted = lift(
+        flat,
+        plane="xz",
+        height=lambda j, u: -0.25 - 0.46 * math.cos(math.tau * j / 4 + 8 * u),
+    )
+    start = lifted.paths[0].points[0]
+    assert start == pytest.approx((8.1, -0.71, 0))
+    camera = Camera(eye=(0, 7, -4.2), focal=618)
+    point = camera.project_point(start)
+    assert point is not None
+    assert (640 + point.x, 360 - point.y, point.depth) == pytest.approx(
+        (1210.646705673834, 385.73489736070383, 8.772152630039326)
+    )
+    assert all(math.hypot(*p.points[-1]) == pytest.approx(0.47) for p in flat.paths)
+    assert "<svg" in to_svg(camera.project(lifted))
+
+
+def test_spiral_sweep_and_radial_parameter_are_independent():
+    a, b = SpiralArray(2, 0, 8, -math.pi, math.pi / 2, power=2, resolution=2).build().paths
+    assert a.points[1] == pytest.approx((2, 0))
+    assert b.points[-1] == pytest.approx((0, 8))
+    assert not a.closed
+
+
+@pytest.mark.parametrize(
+    "kw",
+    [
+        {"strands": 0},
+        {"resolution": True},
+        {"strands": 1_000_000},
+        {"start_radius": -1},
+        {"power": 0},
+        {"phase": math.inf},
+        {"theta_span": math.nan},
+    ],
+)
+def test_bad_spiral_parameters(kw):
+    with pytest.raises(ValueError):
+        SpiralArray(**kw)
 
 
 def test_near_plane_clips_before_division_preserving_depth_indices_and_styles():

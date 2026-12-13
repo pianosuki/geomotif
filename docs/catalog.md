@@ -2,7 +2,7 @@
 
 # The catalog
 
-147 motifs in 19 families, as of geomotif
+153 motifs in 20 families, as of geomotif
 1.3.2. Every one of them resamples by arc length, takes every
 spacing curve, and exports to SVG, DXF, GIF, CSV, TXT, JSON and a spec file.
 
@@ -195,11 +195,21 @@ list in a form you can search and read.
 | `solid.tetrahedron` | `Tetrahedron` | Four triangles: the simplest solid there is, and its own dual. |
 | `solid.truncated-icosahedron` | `TruncatedIcosahedron` | The football: twelve pentagons and twenty hexagons. |
 
+## spatial
+
+| Motif | Class | Summary |
+|---|---|---|
+| `spatial.24-cell` | `Cell24View` | A 24-cell rotated in four dimensions before the 3D camera sees its 96 edges. |
+| `spatial.hopf` | `HopfFibers` | Linked circles from the Hopf fibration of a 3-sphere. |
+| `spatial.klein-bottle` | `KleinBottleView` | A Klein bottle swept from a figure eight with a half twist. |
+| `spatial.torus-knot` | `TorusKnot` | A torus knot with a wire tube around it. The first winding draws a trefoil. |
+
 ## spiral
 
 | Motif | Class | Summary |
 |---|---|---|
 | `spiral.archimedean` | `ArchimedeanSpiral` | The arithmetic spiral `r = a + b*theta`. |
+| `spiral.array` | `SpiralArray` | Equally spaced spiral arms between two radii. |
 | `spiral.between` | `SpiralBetween` | The endpoint-constrained arithmetic spiral: `r = a + b*theta`. |
 | `spiral.euler` | `EulerSpiral` | The clothoid: curvature increasing linearly with distance traveled. |
 | `spiral.fermat` | `FermatSpiral` | The parabolic spiral `r = a * sqrt(theta)`, both branches. |
@@ -235,6 +245,7 @@ list in a form you can search and read.
 | `tiling.hexagonal` | `HexagonalTiling` | The honeycomb: regular hexagons, three to a corner. |
 | `tiling.penrose-p2` | `PenroseP2` | Penrose's kite and dart, the tiling that cannot repeat. |
 | `tiling.penrose-p3` | `PenroseP3` | Penrose's rhombs: one thin, one thick, and no repeating pattern ever. |
+| `tiling.poincare-pentagons` | `PoincarePentagons` | A patch of the regular {5,4} tessellation in the Poincaré unit disk. |
 | `tiling.rhombille` | `RhombilleTiling` | Tumbling blocks: each hexagon split into three rhombi. |
 | `tiling.snub-square` | `SnubSquare` | Squares and triangles, two of each at every corner -- the 3.3.4.3.4. |
 | `tiling.square` | `SquareTiling` | Squares edge to edge: the graph paper of tilings. |
