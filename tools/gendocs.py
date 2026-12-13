@@ -142,7 +142,11 @@ def _reference(out: Path) -> Iterator[Path]:
     """Write one page per public module, plus the nav that lists them."""
     modules = sorted(_public_modules(), key=lambda name: (_GROUPS.index(_group(name)), name))
     for module in modules:
-        yield from _write(out / _page_name(module), f"::: {module}\n")
+        directive = f"::: {module}\n"
+        if module == "geomotif.spatial":
+            # Camera and CameraPose expose the methods on their shared private base.
+            directive += "    options:\n      inherited_members: true\n"
+        yield from _write(out / _page_name(module), directive)
     yield from _prune(out, {*map(_page_name, modules), "SUMMARY.md"})
 
     lines = [_BANNER, ""]
@@ -292,7 +296,10 @@ def _picture(info: MotifInfo) -> list[str]:
 
 def _tabs(info: MotifInfo) -> list[str]:
     """Return the Python / command line / spec tab block for one motif."""
-    command = f"```bash\ngeomotif render {info.name} --out {info.name}.svg\n```"
+    # Some motifs fit inside the unit disk. At their native scale a single
+    # SVG stroke can cover half the drawing.
+    fit = f"{GALLERY_SIZE}x{GALLERY_SIZE}"
+    command = f"```bash\ngeomotif render {info.name} --fit {fit} --out {info.name}.svg\n```"
     return [
         '=== "Python"',
         "",

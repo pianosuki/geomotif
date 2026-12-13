@@ -10,6 +10,7 @@ renamed or re-exampled without regenerating fails the suite.
 from __future__ import annotations
 
 import pathlib
+import re
 
 import pytest
 
@@ -76,6 +77,11 @@ def test_every_public_module_gets_a_reference_page(tmp_path):
     assert "core.sampling.md" in pages
     assert "motifs.spirals.md" in pages
     assert (tmp_path / "core.types.md").read_text() == "::: geomotif.core.types\n"
+
+
+def test_spatial_reference_includes_the_shared_camera_methods(tmp_path):
+    list(gendocs._reference(tmp_path))
+    assert "inherited_members: true" in (tmp_path / "spatial.md").read_text()
 
 
 def test_private_modules_stay_out_of_the_reference():
@@ -146,11 +152,17 @@ def test_a_motif_that_cannot_be_serialized_says_so_instead_of_raising():
 
 
 def test_a_function_default_does_not_carry_its_address():
-    # A function reprs as `<function _ripple at 0x7f...>`; putting that in a
-    # table would make the page differ between two runs of the same code.
+    # A function address changes on every run. Dimensions like 320x320
+    # contain "0x" too, so look for a hexadecimal number at a word boundary.
     page = gendocs._family_page("string-art", [registry.describe("string-art.envelope")])
-    assert "0x" not in page
+    assert not re.search(r"\b0x[0-9a-fA-F]+", page)
     assert "a function" in page
+
+
+def test_gallery_command_scales_unit_disk_geometry_for_svg():
+    page = gendocs._family_page("tiling", [registry.describe("tiling.poincare-pentagons")])
+    size = gendocs.GALLERY_SIZE
+    assert f"geomotif render tiling.poincare-pentagons --fit {size}x{size} --out" in page
 
 
 def test_two_runs_of_the_generator_write_the_same_bytes(tmp_path):
