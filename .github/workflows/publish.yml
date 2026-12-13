@@ -1,8 +1,7 @@
 name: Publish
 
-# Tag push publishes to PyPI through trusted publishing: PyPI verifies the
-# workflow's OIDC identity directly, so there is no API token in this
-# repository's secrets to leak, rotate or forget.
+# Tag pushes publish to PyPI through OIDC trusted publishing.
+# Manual runs build and check the distributions for review.
 #
 # Configure it once at https://pypi.org/manage/project/geomotif/settings/publishing/
 # with owner `pianosuki`, repository `geomotif`, workflow `publish.yml` and
@@ -27,37 +26,38 @@ jobs:
           cache: pip
           cache-dependency-path: pyproject.toml
 
-      - name: The tag and the package agree about the version
-        # A tag is easy to push before the bump and impossible to move after
-        # PyPI has accepted the file it names.
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Check the release tag against the package version
+        if: github.event_name == 'push'
         run: |
           python - <<'PY'
           import os, pathlib, re, sys
-          tag = os.environ["GITHUB_REF_NAME"].removeprefix("v")
+          tag = os.environ["GITHUB_REF_NAME"]
           source = pathlib.Path("src/geomotif/__init__.py").read_text()
           version = re.search(r'^__version__ = "([^"]+)"', source, re.M).group(1)
-          if tag != version:
-              sys.exit(f"tag {tag!r} does not match __version__ {version!r}")
-          print(f"publishing {version}")
+          expected_tag = f"v{version}"
+          if tag != expected_tag:
+              sys.exit(f"tag {tag!r} does not match expected release tag {expected_tag!r}")
           PY
 
       - run: pip install build twine
-      - run: python -m build
-      - run: twine check --strict dist/*
+      - name: Build the wheel and source distribution
+        run: python -m build
+      - name: Verify the distributions
+        run: twine check --strict dist/*
       - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
+          if-no-files-found: error
 
   publish:
     needs: build
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && !github.event.deleted
     runs-on: ubuntu-latest
     environment:
       name: pypi
       url: https://pypi.org/p/geomotif
     permissions:
-      # The whole point: this is what PyPI checks instead of a token.
       id-token: write
     steps:
       - uses: actions/download-artifact@v8

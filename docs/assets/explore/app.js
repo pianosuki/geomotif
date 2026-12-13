@@ -11,6 +11,7 @@
 
   // --- copy the live command line ---------------------------------------------
   copyEl.addEventListener("click", async () => {
+    E.spatial.freeze();
     try {
       await navigator.clipboard.writeText(commandEl.textContent);
       copyEl.textContent = "copied";
@@ -30,6 +31,7 @@
   // spec export) and flashes a hint to feed it to `geomotif render --animation`.
   // The CLI reproduces the GIF byte-for-byte from that spec either way.
   shareEl.addEventListener("click", async () => {
+    E.spatial.freeze();
     if (!E.current) return;
     const animArg = E.animOn ? E.anim : null;
     const frag = E.encodeFragment(E.current, E.state, animArg);
@@ -69,24 +71,21 @@
   });
 
   // --- export (SVG / PNG / spec JSON) ------------------------------------------
-  // All three downloads are built from `lastSvg` / `lastMotif` / `lastParams`
-  // (or `lastFrameIdx` in animation mode), which `render()` / `drawFrame()`
-  // refresh on every successful render. SVG reuses the cached prolog-bearing
-  // SVG directly (no Pyodide call); PNG rebuilds the design under Pyodide with
-  // the CLI's default styling so the bytes match `geomotif render <motif> --out
-  // x.png`; in animation mode PNG rebuilds the *current frame's* design through
-  // the `export_stored_png` bridge so the download matches the scrubber. Spec
-  // is the full `to_spec` shape the CLI's `--spec` flag reads, written in JS
-  // from `state` plus the catalog's geomotif version (with the `animation` key
-  // alongside when the timeline is live).
+  // The orbit view shades the wires for depth. Export the camera's
+  // clean projection with the same Python writer as the command line.
+  // The animator keeps its current frame in the playback bundle.
   expSvgEl.addEventListener("click", () => {
-    if (!E.lastSvg) return;
-    // Keep the XML prolog so the file opens standalone and matches save_svg.
-    E.download(new Blob([E.lastSvg], { type: "image/svg+xml" }), `${E.lastMotif}.svg`);
+    E.spatial.freeze();
+    if (!E.lastMotif) return;
+    const svg = E.lastFrameIdx < 0 && E.byName[E.lastMotif].family === "spatial"
+      ? E.pyExportSvg(E.lastMotif, JSON.stringify(E.lastParams)) : E.lastSvg;
+    if (!svg) return;
+    E.download(new Blob([svg], { type: "image/svg+xml" }), `${E.lastMotif}.svg`);
     E.flash(expSvgEl, true, "saved", "failed");
   });
 
   expPngEl.addEventListener("click", async () => {
+    E.spatial.freeze();
     if (!E.lastMotif) return;
     // Show the "exporting…" indicator and let it paint before the synchronous
     // Pyodide call blocks the main thread (see startExport in explore-view.js).
@@ -125,6 +124,7 @@
   // lives next to the GIF button so an animation-only user does not have to
   // flip back to Design to grab the spec.
   function exportSpec(btn) {
+    E.spatial.freeze();
     if (!E.lastMotif) return;
     const spec = {
       geomotif: E.catalog ? E.catalog.geomotif : null,

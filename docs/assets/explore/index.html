@@ -46,15 +46,18 @@
     </button>
     <span class="status" id="status">loading catalog…</span>
     <span class="progress" id="progress" aria-hidden="true"><i></i></span>
-    <a class="nav-pill" href="/" title="back to docs" aria-label="Back to geomotif docs">docs</a>
+    <a class="nav-pill" href="../explorer/" title="back to docs" aria-label="Back to geomotif docs">docs</a>
   </header>
 
   <main class="layout">
     <aside class="rail">
       <div class="label">Motifs</div>
+      <button id="browse" type="button" aria-expanded="false" aria-controls="motif-picker">Browse motifs</button>
+      <div id="motif-picker">
       <input class="search" type="search" placeholder="search motifs…" autocomplete="off" aria-label="search motifs">
       <nav class="families" id="families" aria-label="motif families"></nav>
       <ul class="motifs" id="motifs"></ul>
+      </div>
     </aside>
 
     <section class="stage-area">
@@ -114,6 +117,9 @@
               </button>
             </div>
           </div>
+          <canvas id="wireframe" tabindex="0" hidden
+              aria-label="3D view. Drag or use arrow keys to orbit. Shift and drag to pan."></canvas>
+          <div class="camera-readout" id="camera-readout" aria-hidden="true"></div>
           <!-- Cursor coordinate readout: pinned bottom-left of the stage,
                showing the live viewBox x/y under the pointer. Filled by
                explore-view.js on pointermove; cleared on pointerleave. -->
@@ -142,6 +148,15 @@
             <span class="exporting-text">exporting…</span>
           </div>
         </div>
+      </div>
+      <div class="camera-row" id="camera-row" hidden>
+        <div class="camera-buttons" role="group" aria-label="3D view controls">
+          <button type="button" class="tb" id="orbit" aria-pressed="true" title="Drag or use the arrow keys to orbit">Orbit</button>
+          <button type="button" class="tb" id="pan" aria-pressed="false" title="Drag to pan, or hold Shift while orbiting">Pan</button>
+          <button type="button" class="tb" id="turntable" aria-pressed="false" title="Rotate the camera until paused">Turntable</button>
+          <button type="button" class="tb" id="camera-reset" title="Restore the starting camera and zoom">Reset</button>
+        </div>
+        <button type="button" class="tb" id="drawing-view" title="Switch between the wireframe and its 2D projection">View drawing</button>
       </div>
       <!-- Stage scrubber: the single master clock, pinned directly under the
            canvas so the transport (play / loop), the range scrub and the t=
@@ -281,6 +296,7 @@
   <script src="explore-pybridge.js"></script>
   <script src="explore-grid.js"></script>
   <script src="explore-view.js"></script>
+  <script src="explore-spatial.js"></script>
   <script src="explore-fragment.js"></script>
   <script src="explore-controls.js"></script>
   <script src="explore-catalog.js"></script>

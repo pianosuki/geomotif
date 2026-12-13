@@ -25,13 +25,13 @@ exactly where the points along them land.
 pip install geomotif
 ```
 
-Zero dependencies for the core, Python 3.12+. matplotlib and scipy are optional
-extras, and nothing on the path from a motif to an SVG file needs either.
+The core runs on Python 3.12 or later with no dependencies. Matplotlib and
+SciPy are optional extras.
 
-## The whole mental model
+## From motif to design
 
-A **motif** is a parameterized recipe for geometry. Applying a **transform** to
-what it produced gives a **design**, which is what you plot or export.
+A motif builds a design from its parameters. You can transform, plot or
+export the resulting design.
 
 ```python
 from geomotif import PowerSpacing
@@ -50,50 +50,40 @@ for x, y in design:
     ...
 ```
 
-Three sentences is the whole of it:
+`build()` returns a design at its native resolution. `generate()` resamples
+it along the length of its strokes by default. Designs are immutable, so a
+transform returns a new design.
 
-- `build()` gives a motif at its native resolution — whatever the shape itself
-  says it takes to draw.
-- `generate()` gives the points you actually want, placed by **arc length**:
-  equal spacing means the same real x,y distance between every consecutive
-  pair, however tightly the curve winds.
-- Everything is immutable, and every operation returns something new.
+## Space points along a curve
 
-## Why arc length is the point
-
-Most plotting code spaces points by *parameter* — equal steps through whatever
-variable the formula happens to use. On a spiral that puts the points bunched
-up at the tight end and stretched out at the wide end, which is not what "100
-evenly spaced points" is supposed to mean.
-
-geomotif measures the curve with a dense polyline, builds a cumulative-length
-table, and inverts it. That machinery lives in
-[`geomotif.core.sampling`][geomotif.core.sampling] and works on *polylines*
-rather than on formulas — so it applies to every motif in the catalog,
-including the ones with no closed-form parametrization at all, and to yours.
+Equal steps through a spiral's parameter can crowd points at the center and
+spread them out near the rim. The sampling code measures distance along a
+dense polyline so equal spacing follows the length of the stroke. The same
+method works for custom motifs. See
+[`geomotif.core.sampling`][geomotif.core.sampling] for the sampling API.
 
 [Where the points land →](guide/points.md){ .md-button }
 
-## What is in the box
+## The catalog
 
-[147 motifs](catalog.md) across 19 families: the spirals, the primitives, the
-named curves, the roulettes, the polar and harmonic families, the fractals, the
-graph and number art, string art, the tilings — periodic and aperiodic — sacred
-geometry, guilloché, Islamic strapwork, Celtic knotwork, the polyhedra, the
-optical illusions, the Voronoi family, symmetric point sets, and the composers
-that build motifs out of other motifs.
+Browse [153 motifs](catalog.md) across 20 families, from spirals and tilings to
+Celtic knotwork and camera projections. Composers build patterns from other
+motifs.
 
-Every one of them is a small declarative object, resamples by arc length, takes
-every spacing curve, and exports to SVG, DXF, CSV, TXT, JSON, a spec file, an
-animated GIF, a PNG or JPEG still, and an SVG measured in real millimeters for
-a pen plotter.
+Designs export to SVG, DXF, CSV, TXT, JSON, PNG, JPEG and plotter SVG in
+millimeters. Save a motif's parameters as a spec, or animate a design and
+export the frames as a GIF.
 
 [See all of them →](gallery/index.md){ .md-button }
 
+[Orbit a torus knot in Explorer](explore/#spatial.torus-knot) or
+[lift a motif into 3D](guide/spatial.md) to view the pool spirals through a
+perspective camera or draw a hyperbolic dome.
+
 ## Writing your own motifs
 
-Usually it is the maths and nothing else. Pick the base that matches how your
-design is *defined*, and write the one method it asks for:
+Choose a base class for the way you describe your geometry. A polar motif
+needs a radius function.
 
 ```python
 import math
@@ -113,51 +103,46 @@ class MyFlower(PolarMotif):
         return math.sin(self.k * theta) + 0.4 * math.cos(17 * theta)
 ```
 
-That class now has arc-length resampling, every spacing curve, the transform
-layer, SVG/DXF/CSV/JSON export, spec serialization, generated command-line
-flags and lookup by name. `MyFlower(k=5).generate(400)` works, and so does
+The base class provides arc-length resampling and spacing curves. Registering
+the class makes it available by name, with generated CLI flags and spec
+serialization. Its designs work with the transforms and exporters.
+Try `MyFlower(k=5).generate(400)` in Python or
 `geomotif render my-flower --k 5 --out flower.svg`.
 
-You are not required to inherit at all: anything with a `build() -> Design`
-method satisfies the [`SupportsBuild`][geomotif.core.motif.SupportsBuild]
-protocol and is accepted everywhere a motif is.
+Any object with a `build() -> Design` method satisfies the
+[`SupportsBuild`][geomotif.core.motif.SupportsBuild] protocol and can be used
+as a motif.
 
 [Extending geomotif →](extending.md){ .md-button }
 
-## What geomotif is not
+## Drawing and export scope
 
-Worth saying plainly, so you can tell quickly whether it is the wrong tool:
+geomotif works with strokes and points. Its raster writers can antialias
+strokes, and its SVG and DXF support is export-only. Use a graphics editor
+for fills, gradients and compositing, or a CAD tool for Boolean operations,
+constraint solving and offsets beyond a parallel stroke.
 
-- **Not a rendering engine.** No fills, gradients or shading. It produces
-  geometry (strokes and points); fills and gradients come from elsewhere. The
-  raster side (the GIF, PNG and JPEG writers) draws strokes as pixels —
-  antialiasing edges on request — so a picture plays or ships, not so that a
-  canvas can be composited.
-- **Not a CAD kernel.** No booleans, no constraint solving, and no offsetting
-  beyond a simple parallel stroke.
-- **Not a vector-graphics I/O library.** SVG and DXF *out*, not in.
-- **Not 3D.** The polyhedra are projected to 2D, and that is the extent of it.
+Explorer previews the four spatial motifs as 3D wireframes. Their exports
+use the 2D projection. Depth shading applies only to the preview.
 
 ## Where to go next
 
-- **[Where the points land](guide/points.md)** — arc length, spacing curves,
+- [Where the points land](guide/points.md) for arc length, spacing curves,
   fixed-step placement, and how a point budget is spread across a design that
   has several strokes.
-- **[Designs, paths and transforms](guide/designs.md)** — the data model, and
-  the operators that turn one shape into a pattern.
-- **[Color, layers and pens](guide/style.md)** — which pen draws which stroke,
+- [Designs, paths and transforms](guide/designs.md) for the data model and
+  operators that turn one shape into a pattern.
+- [Color, layers and pens](guide/style.md) for which pen draws which stroke,
   and what a layer is for.
-- **[Exporting](guide/export.md)** — SVG, DXF, CSV, TXT, JSON, the spec format
-  that records the recipe instead of the points, and snapping to a grid.
-- **[Animation](guide/animation.md)** — drawing a design on, spinning it,
+- [Exporting](guide/export.md) for SVG, DXF, CSV, TXT, JSON, motif specs, and
+  snapping to a grid.
+- [Animation](guide/animation.md) for drawing a design on, spinning it,
   sweeping a parameter, and writing the frames as a GIF.
-- **[Plotting it for real](guide/plotter.md)** — paper sizes in real
-  millimeters, less time with the pen in the air, and the `vpype` bridge.
-- **[Plotting](guide/plotting.md)** — the matplotlib helpers, behind
-  the `plot` extra.
-- **[The command line](guide/cli.md)** — `geomotif render`, `geomotif explore`,
+- [Plotting it for real](guide/plotter.md) for paper sizes in millimeters,
+  reducing pen-up travel, and the `vpype` bridge.
+- [Plotting](guide/plotting.md) for matplotlib helpers in the `plot` extra.
+- [The command line](guide/cli.md) for `geomotif render`, `geomotif explore`,
   `geomotif gallery`, and where the flags come from.
-- **[Extending](extending.md)** — the base classes, the conformance contract,
+- [Extending](extending.md) for the base classes, the conformance contract,
   and publishing a motif as a plugin.
-- **[API reference](reference/index.md)** — every public module, generated from
-  the docstrings.
+- [API reference](reference/index.md) for public modules and their signatures.

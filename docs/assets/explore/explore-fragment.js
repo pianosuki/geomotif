@@ -102,6 +102,8 @@
   E.decodeFragment = decodeFragment;
 
   function readFragment() {
+    const name = location.hash.slice(1);
+    if (Object.hasOwn(E.byName, name)) return { motif: name, params: {}, anim: null };
     return decodeFragment(location.hash);
   }
   E.readFragment = readFragment;

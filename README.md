@@ -9,8 +9,14 @@
   <img src="docs/assets/rose.maurer.svg" width="140" alt="Maurer rose">
   <img src="docs/assets/fractal.hilbert.svg" width="140" alt="Hilbert curve">
   <img src="docs/assets/tiling.penrose-p3.svg" width="140" alt="Penrose P3 tiling">
-  <img src="docs/assets/knot.celtic-grid.svg" width="140" alt="Celtic knot plait">
   <img src="docs/assets/mandala.svg" width="140" alt="mandala">
+</p>
+
+<p align="center">
+  <a href="https://pianosuki.github.io/geomotif/explore/#spatial.torus-knot"><img src="docs/assets/spatial.torus-knot.svg" width="140" alt="Trefoil knot"></a>
+  <a href="https://pianosuki.github.io/geomotif/explore/#spatial.hopf"><img src="docs/assets/spatial.hopf.svg" width="140" alt="Linked Hopf fibers"></a>
+  <a href="https://pianosuki.github.io/geomotif/explore/#spatial.klein-bottle"><img src="docs/assets/spatial.klein-bottle.svg" width="140" alt="Klein bottle"></a>
+  <a href="https://pianosuki.github.io/geomotif/explore/#spatial.24-cell"><img src="docs/assets/spatial.24-cell.svg" width="140" alt="Projection of a 24-cell"></a>
 </p>
 
 <p align="center">
@@ -27,8 +33,8 @@
 pip install geomotif
 ```
 
-Zero dependencies for the core, Python 3.12+. matplotlib and scipy are optional
-extras, and nothing on the path from a motif to an SVG file needs either.
+The core runs on Python 3.12 or later with no dependencies. Matplotlib and
+SciPy are optional extras.
 
 **[Documentation](https://pianosuki.github.io/geomotif/)** ·
 **[Gallery](https://pianosuki.github.io/geomotif/gallery/)** ·
@@ -37,10 +43,10 @@ extras, and nothing on the path from a motif to an SVG file needs either.
 
 ---
 
-## The whole mental model
+## From motif to design
 
-A **motif** is a parameterized recipe for geometry. Applying a **transform** to
-what it produced gives a **design**, which is what you plot or export.
+A motif builds a design from its parameters. You can transform, plot or
+export the resulting design.
 
 ```python
 from geomotif import PowerSpacing
@@ -59,8 +65,8 @@ for x, y in design:
     ...
 ```
 
-`build()` gives a motif at its native resolution; `generate()` gives you the
-points you actually plot. Everything after the count is keyword-only:
+`build()` returns the design at its native resolution. `generate()` resamples
+it by count or by step length. Arguments after the count are keyword-only.
 
 ```python
 spiral.generate(100)  # 100 points, equally spaced
@@ -69,28 +75,20 @@ spiral.generate(step=5.0)  # a point every 5 units of real distance
 spiral.generate(100, by="parameter")  # parametric instead of arc-length
 ```
 
-## Why arc length is the point
+## Space points along a curve
 
-Most plotting code spaces points by *parameter* — equal steps through whatever
-variable the formula happens to use. On a spiral that puts the points bunched
-up at the tight end and stretched out at the wide end, which is not what "100
-evenly spaced points" is supposed to mean.
-
-geomotif measures the curve with a dense polyline, builds a cumulative-length
-table, and inverts it. Equal spacing means the same **real x,y distance**
-between every consecutive pair of points, however tightly the curve winds.
-
-Because that engine works on *polylines* rather than on formulas, it applies to
-every motif in the catalog, closed-form or not, and to yours. `step=` is the
-mode you want for plotter output and dot placement: the gap is fixed and the
-count falls out of the geometry.
+Equal steps through a spiral's parameter can crowd points at the center and
+spread them out near the rim. geomotif measures distance along a sampled
+polyline so equal spacing follows the length of the stroke. The same method
+works for custom motifs. Use `step=` to set a fixed gap for a plotter or a
+row of dots and let the length of the stroke determine the count.
 
 → [Where the points land](https://pianosuki.github.io/geomotif/guide/points/)
 
 ## Write your own motif
 
-Usually it is the maths and nothing else. Pick the base that matches how your
-design is *defined* and write the one method it asks for:
+Choose a base class for the way you describe your geometry. A polar motif
+needs a radius function.
 
 ```python
 import math
@@ -110,9 +108,9 @@ class MyFlower(PolarMotif):
         return math.sin(self.k * theta) + 0.4 * math.cos(17 * theta)
 ```
 
-Six lines of substance, and that class now has arc-length resampling, every
-spacing curve, the transform layer, export to ten formats, spec serialization,
-generated command-line flags, lookup by name and the whole conformance suite.
+The base class provides arc-length resampling and spacing curves. Registering
+the class makes it available by name, with generated CLI flags and spec
+serialization. Its designs work with the transforms and exporters.
 `MyFlower(k=5).generate(400)` works, and so does
 `geomotif render my-flower --k 5 --out flower.svg`.
 
@@ -127,67 +125,68 @@ generated command-line flags, lookup by name and the whole conformance suite.
 | `LatticeTiling` | `cell()` and `basis()` |
 | `SubstitutionTiling` | `seed()`, `subdivide()` and `outline()` |
 
-The one distinction worth getting right is `ParametricMotif` vs `PolygonMotif`:
-a curve is *measured* at evenly spaced parameters, a polygon is *listed*.
-Measuring a pentagon at 512 samples rounds all five of its corners off, so
-shapes defined by their corners list them instead.
+`ParametricMotif` samples a curve at evenly spaced parameter values.
+`PolygonMotif` takes vertices directly, which preserves corners that sampling
+can round off.
 
-If none of them fits, subclass `Motif` and write `build()` by hand — one
-method, returning a `Design`. You are not required to inherit at all: anything
-with a `build() -> Design` method satisfies the `SupportsBuild` protocol and is
-accepted everywhere a motif is.
+For other constructions, implement `build()` on a `Motif` subclass and
+return a `Design`. Any object with `build() -> Design` also satisfies the
+`SupportsBuild` protocol.
 
 ### Shipping it as a plugin
 
-One entry point in your `pyproject.toml` is the whole contract:
+Declare a registration function as an entry point in your `pyproject.toml`.
 
 ```toml
 [project.entry-points."geomotif.motifs"]
 my_motifs = "my_package:register_all"
 ```
 
-geomotif reads that group the first time anything touches its registry, so a
-plugin nobody uses costs nothing to have installed. Once yours is installed it
-is indistinguishable from a builtin: `geomotif list` shows it, `geomotif show`
-documents it, `geomotif render` renders it with flags generated from your
-fields, it serializes to a spec, and the conformance suite runs against it.
+geomotif loads plugins on first registry access. Once installed, a plugin's
+motifs appear in `geomotif list` and `geomotif show`. `geomotif render` uses
+flags generated from their fields, and the motifs support specs and the
+conformance suite.
 
-[`examples/plugin/`](examples/plugin) is a complete worked one — Gielis's
-superformula as an installable package, in about forty lines. CI installs it
-into a clean environment on every push, to prove the discovery half works
-outside the test suite.
+[`examples/plugin/`](examples/plugin) packages Gielis's superformula. CI
+checks plugin discovery by installing it in a clean environment on every push.
 
 → [Extending geomotif](https://pianosuki.github.io/geomotif/extending/)
 
 ## What's in the box
 
-**147 motifs in 19 families** — the [full catalog](docs/catalog.md), and
-the [gallery](https://pianosuki.github.io/geomotif/gallery/) with a picture of
-every one.
+The [catalog](docs/catalog.md) lists **153 motifs in 20 families**.
+Browse the [gallery](https://pianosuki.github.io/geomotif/gallery/) for
+drawings, example code and parameter defaults.
 
-| Family | | What is in it |
-|---|--:|---|
-| **spiral** | 11 | Archimedean, logarithmic, golden, Fibonacci (the quarter-arc approximation everyone actually draws — both are here because they are not the same curve), Fermat, hyperbolic, lituus, Theodorus, Euler/clothoid, circle involute, and the endpoint-to-endpoint `SpiralBetween` |
-| **primitive** | 16 | circle, ellipse, arc, sector, line, rectangle, rounded rectangle, regular polygon, star polygon (the `{n/k}` family — `{6/2}` correctly comes back as two triangles), superellipse, squircle, Reuleaux polygon, egg, point grid, Poisson disc |
-| **curve** | 18 | heart, cardioid, lemniscate, Cassini oval (two strokes when it really is two lobes), limaçon, butterfly, fish, bow, astroid, deltoid, nephroid, folium, cochleoid, cycloid, trochoid, witch of Agnesi, cornoid |
-| **roulette** | 6 | hypotrochoid, epitrochoid, hypocycloid, epicycloid, Spirograph in the toy's own terms, and `Epicycles` — two arms is a trochoid, several dozen is a Fourier series |
-| **polar** | 4 | rose (with the petal count right: `n` or `2n`, by a parity rule most implementations get wrong), Maurer rose, phyllotaxis, and a one-off radius function |
-| **harmonic** | 3 | Lissajous, harmonic, and harmonograph |
-| **fractal** | 23 | Koch, Minkowski, Sierpiński, dragon, Lévy C, Hilbert, Moore, Peano, Gosper, Vicsek — sixteen of them a grammar and nothing else — plus the carpet, Cantor set, Pythagoras tree, H-tree, Apollonian gasket (Descartes' circle theorem, so the curvatures come out integral), and two by chaos game |
-| **graph** | 7 | complete, cyclic/circulant, bipartite, chord diagram, prime chords, and the modular times-table cardioid |
-| **string-art** | 3 | the corner parabola everybody has made, the polygon and circle versions, and the general envelope engine the rest are special cases of |
-| **tiling** | 12 | square, triangular, hexagonal, rhombille, Cairo pentagonal, truncated square, snub square, herringbone at any brick proportion; Penrose P3 and P2, Ammann–Beenker; and Truchet, which tosses a coin per cell |
-| **sacred** | 7 | one construction, five figures: vesica → seed → flower → fruit → Metatron's cube, plus Sri Yantra and the golden rectangle |
-| **guilloche** | 3 | the engine-turned line work of banknotes and watch dials |
-| **girih** | 6 | the five Islamic strapwork tiles, tenfold layouts, Hankin's rule applied until the tiles vanish and ten-pointed stars are left, and the shamsa rosettes |
-| **knot** | 5 | triquetra, endless knot, circular and square Celtic knots, and the plait every knotwork panel is built on — over-and-under worked out rather than declared |
-| **solid** | 7 | the five Platonic solids and the truncated icosahedron as wireframes, through an orthographic, isometric or perspective projection |
-| **illusion** | 6 | Penrose triangle and stairs, impossible cube, Necker cube, café wall, moiré. The two Penrose figures are built in space and then flattened: their walks genuinely fail to close, by exactly the amount an isometric view cannot show |
-| **voronoi** | 4 | Delaunay, Voronoi, cells with an optional inset, and Lloyd's relaxation. The only motifs with a dependency — they declare `requires="scipy"`, so a machine without it can still list and describe them |
-| **symmetry** | 1 | the experimental one: points constrained to the orbits of a `Cn`/`Dn` group and relaxed until neighbours sit the same distance apart — fifteen points with five-fold mirror symmetry, and the arithmetic that says which counts are possible at all |
-| **mandala** | 5 | the composers: rings of a repeated unit, a kaleidoscope under a `Cn`/`Dn` group, a snowflake grown from a seed, spokes and layered rings — whose unit is *any* object with a `build()` method, including yours |
+To try the 3D viewer, [open a torus knot](https://pianosuki.github.io/geomotif/explore/#spatial.torus-knot)
+and drag to orbit it. All four **spatial** motifs have an interactive
+wireframe. Choose **View drawing** to see the flat projection. The **solid**
+family displays projected polyhedra on the 2D stage.
 
-Anything registered is reachable by name, with its parameters introspectable:
+| Family | Count | Examples |
+|---|---:|---|
+| **spatial** | 4 | Torus knots, Hopf fibers, a Klein bottle and a 24-cell that rotates in four dimensions |
+| **solid** | 7 | The five Platonic solids, a truncated icosahedron and custom polyhedra defined by vertices and edges |
+| **primitive** | 16 | Lines, arcs, circles, ellipses, rectangles, regular polygons, stars with inner and outer radii, star polygons, squircles and point grids |
+| **curve** | 18 | Bernoulli and Gerono lemniscates, Cassini ovals, cardioids, limaçons, cycloids, trochoids and the witch of Agnesi |
+| **spiral** | 12 | Archimedean, golden, Fibonacci and Euler spirals, arrays of spiral arms and spirals between two endpoints |
+| **roulette** | 6 | Hypotrochoids, epitrochoids, hypocycloids, epicycloids, Spirograph patterns and Fourier drawings with epicycles |
+| **polar** | 4 | Roses, Maurer roses, phyllotaxis and custom radius functions |
+| **harmonic** | 3 | Lissajous figures, harmonic curves and harmonographs |
+| **fractal** | 23 | Koch snowflakes, dragon curves, Hilbert and Peano curves, Sierpiński triangles and carpets, Apollonian gaskets and the Barnsley fern |
+| **graph** | 7 | Complete, circulant and bipartite graphs, chord diagrams, prime chords, modular addition and multiplication |
+| **string-art** | 3 | Parabolic corners, strung polygons and envelopes formed by joining points on two curves |
+| **tiling** | 13 | Poincaré pentagons, Cairo pentagons, herringbone, Penrose P2 and P3, Ammann–Beenker and Truchet tilings |
+| **sacred** | 7 | Vesica piscis, seed, flower and fruit of life, Metatron's cube, Sri Yantra and the golden rectangle |
+| **guilloche** | 3 | Woven bands, layered rosettes and banknote patterns |
+| **girih** | 6 | Strapwork tiles, six-pointed stars, tenfold tilings, interlocking decagons, shamsa rosettes and rosette tilings |
+| **knot** | 5 | Triquetra, endless knot, circular and square Celtic knots and woven panels with computed crossings |
+| **illusion** | 6 | Penrose triangle and stairs, impossible cube, Necker cube, café wall and moiré patterns |
+| **voronoi** | 4 | Delaunay triangulations, Voronoi diagrams, inset cells and Lloyd relaxation. Rendering requires SciPy |
+| **symmetry** | 1 | Experimental point sets with cyclic or dihedral symmetry and adjustable spacing through relaxation |
+| **mandala** | 5 | Rings of repeated motifs, kaleidoscopes, snowflakes, radial spokes and concentric circles |
+
+Use the registry to look up motifs and inspect their parameters.
 
 ```python
 from geomotif.core import registry
@@ -199,11 +198,23 @@ registry.describe("egg").params  # name, type, default for each
 registry.describe("voronoi.diagram").available  # False without the [scipy] extra
 ```
 
+## Draw a 3D wireframe
+
+Each spatial motif saves the camera angles and perspective in its recipe.
+In Python, `.build()` returns a 2D `Design` you can plot or export. The
+[spatial guide](docs/guide/spatial.md#use-a-registered-projection) shows
+how to render the same view from the command line.
+
+For custom geometry, the experimental 3D API lets you
+[lift a tiling onto a dome](docs/guide/spatial.md#turn-a-tiling-into-a-dome),
+[sweep a tube along a trefoil](docs/guide/spatial.md#sweep-a-trefoil) or
+[move a camera along the knot](docs/guide/spatial.md#ride-the-trefoil)
+with a `CameraRail`.
+
 ## Designs, paths and points
 
-A `Design` holds stroked `Path` polylines plus loose `points` that carry no
-stroke (dot art, scatter fields). It iterates as a flat stream of points, so it
-drops straight into anything expecting coordinates:
+A `Design` holds `Path` polylines and loose `points` for dots or scatter
+plots. Iterating over it gives a flat stream of coordinates.
 
 ```python
 len(design)  # total point count
@@ -213,8 +224,8 @@ design.fit(800, 600, padding=20)  # scale and center onto a canvas
 design.flipped_y()  # y-down (screen/SVG) coordinates
 ```
 
-Everything is immutable — operations return a new design — and NaN and infinity
-are rejected at construction rather than propagating silently into your output.
+Designs are immutable. Operations return a new design, and construction
+rejects NaN and infinity.
 
 ```python
 import math
@@ -228,8 +239,8 @@ loose = jitter(design, 0.5, seed=7)  # reproducible irregularity
 aligned = design.snapped(0.5)  # every point onto a half-unit grid
 ```
 
-`Affine` composes with `@` — `(m @ n)(p) == m(n(p))`, so the right-hand
-transform applies first.
+`Affine` composes with `@`. The right-hand transform applies first, as in
+`(m @ n)(p) == m(n(p))`.
 
 → [Designs, paths and transforms](https://pianosuki.github.io/geomotif/guide/designs/)
 
@@ -246,29 +257,24 @@ save_gif(frames, "design.gif")  # an animation, LZW and all
 save_spec(motif, "design.json")  # the recipe, not the points
 ```
 
-Every writer is pure standard library — the core stays
-dependency-free all the way out to the file. SVG fits the design into the
-canvas before writing, so `stroke_width` means one unit of the file you are
-looking at; DXF is R12, using `POLYLINE`/`VERTEX` rather than the R14-era
-`LWPOLYLINE`, because R12 is the version everything reads.
+The writers use the Python standard library. SVG fits the design to the
+canvas before writing and expresses `stroke_width` in SVG units. DXF uses
+R12 `POLYLINE`/`VERTEX` entities. Support for `LWPOLYLINE` starts with R14.
 
-A **spec** records the motif and its parameters instead of the geometry they
-produced. It survives a change of point count, it is a file you can edit by
-hand, and it is a great deal smaller — a mandala's recipe is 1.5 KB against
-330 KB of coordinates:
+A spec is an editable JSON file that records the motif and its parameters.
+You can use the same spec to build a design at a different point count. A
+mandala with 330 KB of coordinates can fit in a 1.5 KB spec.
 
 ```json
 {
-  "geomotif": "1.3.2",
+  "geomotif": "1.4.0",
   "motif": "spiral.fibonacci",
   "params": { "quarters": 9, "size": 10.0 }
 }
 ```
 
-A parameter that is itself a motif — the composers take one — nests as the same
-object, so a mandala's rings serialize without a second notation. Every motif
-in the catalog round-trips exactly, but the two whose parameter *is* a Python
-function: those are defined by code, not data, and say so when asked.
+A motif parameter can hold a nested spec, as in a mandala's rings. The spec
+writer rejects the two motifs that require a Python function.
 
 → [Exporting](https://pianosuki.github.io/geomotif/guide/export/)
 
@@ -285,22 +291,19 @@ geomotif render tiling.truchet --out plot.svg --paper a4 --optimize
 geomotif render fractal.hilbert --out hilbert.gif --frames 60
 geomotif render fractal.hilbert --out hilbert.gif --frames 60 --hold 12
 geomotif explore rose --out rose.html           # sliders for its parameters
-geomotif gallery --out gallery                  # all 147, plus a manifest
+geomotif gallery --out gallery                  # catalog images and a manifest
 geomotif demo
 ```
 
-Pure `argparse`, so the core stays dependency-free. A motif's flags come from
-its dataclass fields — the same declaration that drives `describe()` and the
-spec format. Two consequences worth knowing:
+The CLI uses `argparse`. Motif flags, `describe()` and the spec format get
+their parameters from the same dataclass fields.
 
-- **Not every parameter can be said on a command line.** A motif taking a
-  Python function, another motif, or a point set has no sensible flag; those
-  take their value from the motif's registered example, so all 147 render.
-  `geomotif render voronoi.cells --inset 0.2` works — the point set is the
-  example's, the inset is yours.
-- **The sampling options are `--samples`, `--stride` and `--ease`**, not the
-  more obvious words: `points`, `count`, `step` and `spacing` are already motif
-  parameter names, and argparse has one namespace.
+- For a Python function, nested motif or point set, the CLI uses the value
+  from the registered example. `geomotif render voronoi.cells --inset 0.2`
+  applies your inset to the example's point set. Install the `scipy` extra to
+  run it.
+- Control sampling with `--samples`, `--stride` and `--ease`. The CLI
+  reserves `points`, `count`, `step` and `spacing` for motif parameters.
 
 Without `--out` the points go to stdout as CSV, so the command pipes.
 
@@ -308,9 +311,9 @@ Without `--out` the points go to stdout as CSV, so the command pipes.
 
 ## Color, layers and pens
 
-A `Style` says which pen draws a stroke — a layer name, a color, a width — and
-rides in `Design.meta` rather than in `Path`, because none of it changes the
-maths. Layers are what a two-pen drawing is made of:
+A `Style` gives a stroke a layer, color and width. Styles live in
+`Design.meta` so a `Path` only needs to store geometry. Use layers to assign
+strokes to different pens.
 
 ```python
 from geomotif import layer, styled
@@ -323,13 +326,12 @@ drawing = layer(
 save_plotter_svg(optimize(drawing), "two-pens.svg", paper="a4")
 ```
 
-That file is measured in real millimeters, opens in Inkscape as two named
-layers, and loads into [`vpype`](https://vpype.readthedocs.io/) as two layers —
-or skip the file with `to_vpype(design)`. `optimize` joins strokes whose ends
-meet and orders what is left so the pen wastes less time in the air: a Truchet
-tiling goes from 72 strokes and 2742 units of pen-up travel to 13 and 533,
-drawing exactly the same ink. Neither pass ever crosses a layer, because
-strokes on different layers are drawn by different pens.
+The file uses millimeters and opens as two layers in Inkscape and
+[`vpype`](https://vpype.readthedocs.io/). For direct conversion, use
+`to_vpype(design)`. Within each layer, `optimize` joins strokes where their
+ends meet and reorders them to reduce pen-up travel. In a Truchet tiling, this
+can bring 72 strokes and 2,742 units of pen-up travel down to 13 strokes and
+533 units with the same lines on paper.
 
 → [color and layers](https://pianosuki.github.io/geomotif/guide/style/) ·
 [Plotting it for real](https://pianosuki.github.io/geomotif/guide/plotter/)
@@ -344,18 +346,16 @@ from geomotif.motifs import HilbertCurve
 save_gif(draw_on(HilbertCurve(depth=5).build(), frames=60), "hilbert.gif")
 ```
 
-`draw_on` reveals a design the way a pen would, measuring progress in arc
-length so the pen moves at a constant speed; `spin` turns it; `sweep` rebuilds
-a motif once per value of one of its parameters. Each returns a plain tuple of
-designs, so frames compose with every transform and every exporter. The GIF
-writer is hand-rolled — color table, frame timing, LZW — so animation costs no
-dependency either.
+`draw_on` uses arc length to reveal a design at a constant pen speed. `spin`
+rotates the design, and `sweep` rebuilds a motif for each value of a parameter.
+All three return tuples of designs that work with transforms and exporters.
+The GIF writer uses the standard library.
 
 → [Animation](https://pianosuki.github.io/geomotif/guide/animation/)
 
 ## Plotting
 
-To see the points on a graph (requires the `plot` extra):
+Use the `plot` extra to show a design and its points on a graph.
 
 ```python
 import matplotlib.pyplot as plt
@@ -366,21 +366,21 @@ plot_design(design, show_points=True, center=(0, 0), title="my spiral")
 plt.show()
 ```
 
-`plot_comparison` is the library's premise in one figure — one motif, one point
-count, several spacing curves. `plot_grid` draws several designs side by side,
-and every function takes a `palette=` (`LIGHT` or `DARK`), so a dark-mode
-figure is a different argument rather than a different code path.
+Use `plot_comparison` to compare spacing curves for one motif at a fixed
+point count, or `plot_grid` to draw designs side by side. Set `palette=` to
+`LIGHT` or `DARK` in either function.
 
 ## Spacing curves
 
-All curves subclass `SpacingCurve` — implement `ease(t)` mapping [0, 1] → [0, 1]
-to make your own; any plain callable works too. Most take `mode="in"` (spacing
+The built-in curves subclass `SpacingCurve`. For a custom curve, implement
+`ease(t)` from [0, 1] to [0, 1] or pass a callable with the same range. Most
+built-ins take `mode="in"` (spacing
 gradually increases), `"out"` (gradually decreases) or `"in_out"`.
 
 | Curve | Character |
 |---|---|
 | `LinearSpacing()` | equal spacing (default) |
-| `PowerSpacing(exponent, mode)` | general "by how much" control; 1 = equal |
+| `PowerSpacing(exponent, mode)` | adjustable bias, with equal spacing at 1 |
 | `QuadraticSpacing(mode)` | classic t² easing |
 | `CubicSpacing(mode)` | classic t³ easing |
 | `SineSpacing(mode)` | gentle bias |
@@ -396,14 +396,12 @@ gradually increases), `"out"` (gradually decreases) or `"in_out"`.
 - Angles use the standard math convention (y-up). For a coordinate system whose
   y-axis points down (screen/raster style), call `design.flipped_y()` or pass
   `flip_y=True` to `fit`.
-- Spacing is measured along the curve; for small gaps that is effectively
-  identical to straight-line distance. Only a gap that curls around most of a
-  tight turn dips noticeably below it.
+- Spacing is measured along the curve. The straight-line gap between points
+  can be smaller on tight bends.
 - `by="parameter"` restores parametric spacing, which visually compresses
-  toward tight sections — occasionally useful as a design effect.
-- Degenerate inputs are handled gracefully: an endpoint on the center yields a
-  radial line, and identical start and end with `turns=0` yields coincident
-  points.
+  toward tight sections.
+- For `SpiralBetween`, an endpoint at the center gives a radial line.
+  Identical start and end with `turns=0` give coincident points.
 
 ## Development
 

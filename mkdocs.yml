@@ -128,10 +128,11 @@ nav:
   # Home rather than at the foot of the nav. The landing page (a real docs
   # page with its own URL and search entry) holds the boundary between the
   # written docs and the SPA, and its CTA carries the user the last click.
-  - Explore: explore.md
+  - Explorer guide: explorer.md
   - Guide:
       - guide/points.md
       - guide/designs.md
+      - guide/spatial.md
       - guide/style.md
       - guide/export.md
       - guide/animation.md

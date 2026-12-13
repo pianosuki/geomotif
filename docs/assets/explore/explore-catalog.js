@@ -35,6 +35,9 @@
     // sender's state. Otherwise we fall back to the first available motif.
     const restored = E.readFragment();
     if (restored && E.byName[restored.motif]) {
+      if (E.byName[restored.motif].family === "spatial") {
+        familiesEl.querySelector('[data-family="spatial"]').click();
+      }
       selectMotif(restored.motif, restored.params, { fromFragment: true, anim: restored.anim });
     } else {
       const first = E.catalog.motifs.find((m) => m.available) || E.catalog.motifs[0];
@@ -54,9 +57,13 @@
       paintMotifs();
     });
     familiesEl.appendChild(all);
-    for (const f of E.catalog.families) {
+    const families = [...E.catalog.families];
+    families.sort((a, b) => Number(b.name === "spatial") - Number(a.name === "spatial"));
+    for (const f of families) {
       const b = document.createElement("button");
-      b.textContent = `${f.name} (${f.count})`;
+      const title = f.name === "spatial" ? "3D" : f.name;
+      b.dataset.family = f.name;
+      b.textContent = `${title} (${f.count})`;
       b.addEventListener("click", () => {
         E.familyFilter = f.name;
         [...familiesEl.children].forEach((x) => (x.className = ""));
@@ -67,12 +74,19 @@
     }
   }
 
+  const browse = E.$("browse");
+  function expand(open) {
+    browse.setAttribute("aria-expanded", String(open));
+    if (open) E.$("motif-picker").scrollTop = 0;
+  }
+  browse.addEventListener("click", () => expand(browse.getAttribute("aria-expanded") !== "true"));
+
   function paintMotifs() {
     motifsEl.innerHTML = "";
     const q = E.searchQuery.toLowerCase();
     const list = E.catalog.motifs.filter((m) => {
       if (E.familyFilter && m.family !== E.familyFilter) return false;
-      if (q && !m.name.includes(q) && !(m.summary || "").toLowerCase().includes(q)) return false;
+      if (q && !(q === "3d" && m.family === "spatial") && !m.name.includes(q) && !(m.summary || "").toLowerCase().includes(q)) return false;
       return true;
     });
     for (const m of list) {
@@ -89,7 +103,18 @@
         li.appendChild(b);
       }
       li.title = m.summary || "";
+      li.tabIndex = 0;
+      li.setAttribute("role", "button");
+      li.setAttribute("aria-pressed", String(m.name === E.current));
       li.addEventListener("click", () => selectMotif(m.name));
+      li.addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          selectMotif(m.name);
+          if (browse.offsetWidth) browse.focus();
+          else motifsEl.querySelector(".on")?.focus();
+        }
+      });
       motifsEl.appendChild(li);
     }
   }
@@ -112,6 +137,7 @@
     // recipe regardless of which mode the user was in.
     const wasAnim = E.animOn;
     if (E.animOn) E.exitAnim({ skipStillRender: true });
+    clearTimeout(E.renderTimer);
     E.current = name;
     const info = E.byName[name];
     if (!info) return;
@@ -122,6 +148,11 @@
     // left out entirely: their real default (a function, a Projection, ...) is
     // not a value the SPA can or should round-trip, and `from_spec` falls back
     // to the motif's own default when they are absent.
+    expand(false);
+    browse.textContent = name;
+    browse.setAttribute("aria-label", "Browse motifs, current selection " + name);
+    stageEl.closest(".stage-area").scrollTop = 0;
+    E.spatial.select(info);
     E.state = initState(info);
     if (override) E.applyOverride(E.state, info, override);
     paintMotifs();
@@ -175,7 +206,15 @@
   }
   E.clone = clone;
 
+  let renderId = 0;
   async function render(info, params) {
+    if (info.name !== E.current || params !== E.state) return;
+    const id = ++renderId;
+    if (E.spatial.active()) return E.spatial.render();
+    const anim = E.anim;
+    const current = () => id === renderId && info.name === E.current &&
+      anim === E.anim && !E.spatial.active();
+    params = clone(params);
     // Only show the "rendering..." placeholder on the first render, when the
     // stage has no SVG yet. On subsequent debounced updates we keep the current
     // picture in place and swap it once the new one is ready, so slider drags
@@ -190,7 +229,9 @@
     let result;
     try {
       result = await E.renderMotif(info.name, params);
+      if (!current()) return;
     } catch (e) {
+      if (!current()) return;
       placeholderEl.classList.remove("busy");
       placeholderEl.classList.add("error");
       phMain.textContent = "Pyodide failed to load: " + (e && e.message ? e.message : e);
@@ -216,10 +257,8 @@
     placeholderEl.style.display = "none";
     E.motifSvgs().forEach((s) => s.remove());
     stageEl.insertAdjacentHTML("beforeend", E.stripXmlDecl(result.svg));
-    // Remember the full-prolog SVG (the bytes the CLI writes) and the inputs
-    // that produced it, for the SVG / PNG / spec exporters. The display copy is
-    // the prolog-stripped version; the export copy keeps the prolog so a
-    // downloaded .svg opens standalone and round-trips with save_svg.
+    // Save a snapshot so later slider input cannot mutate the recipe
+    // for a frame that is still on screen.
     const prevMotif = E.lastMotif;
     E.lastSvg = result.svg;
     E.lastMotif = info.name;
@@ -422,11 +461,15 @@
   // explicit "copy share URL" action so a shared view is its own bookmarkable
   // entry.
   function scheduleRender(info, st) {
+    if (E.spatial.active()) return E.spatial.adjust();
     if (E.renderTimer) clearTimeout(E.renderTimer);
     E.renderTimer = setTimeout(() => {
       E.renderTimer = null;
       E.writeFragment(info.name, st, E.animOn ? E.anim : null, false);
-      requestAnimationFrame(() => render(info, st));
+      const anim = E.anim;
+      requestAnimationFrame(() => {
+        if (anim === E.anim) render(info, st);
+      });
     }, E.RENDER_DEBOUNCE_MS);
   }
   E.scheduleRender = scheduleRender;
@@ -441,6 +484,7 @@
   document.addEventListener("keydown", (e) => {
     if (e.key === "/" && document.activeElement !== searchEl) {
       e.preventDefault();
+      expand(true);
       searchEl.focus();
     }
   });

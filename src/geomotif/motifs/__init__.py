@@ -12,6 +12,7 @@ or construct one by name through :mod:`geomotif.core.registry`.
 ============  ==========================================================
 Module        Contents
 ============  ==========================================================
+`projections` Camera views of 3D paths, including a 24-cell projected from 4D
 `spirals`     Archimedean, logarithmic, golden, Fibonacci, Fermat,
               hyperbolic, lituus, Theodorus, Euler, involute, and the
               endpoint-constrained :class:`~.spirals.SpiralBetween`
@@ -169,6 +170,7 @@ from .primitives import (
     StarPolygon,
     Superellipse,
 )
+from .projections import Cell24View, HopfFibers, KleinBottleView, TorusKnot
 from .roulettes import (
     Epicycles,
     Epicycloid,
@@ -208,6 +210,7 @@ from .spirals import (
     HyperbolicSpiral,
     Lituus,
     LogarithmicSpiral,
+    SpiralArray,
     SpiralBase,
     SpiralBetween,
     TheodorusSpiral,
@@ -227,6 +230,8 @@ from .tilings import (
     PenroseP2,
     PenroseP3,
     PenroseTiling,
+    PoincarePentagons,
+    PoincareTile,
     RhombilleTiling,
     RobinsonTriangle,
     SnubSquare,
@@ -256,6 +261,7 @@ __all__ = [
     "CantorSet",
     "Cardioid",
     "CassiniOval",
+    "Cell24View",
     "CelticGrid",
     "ChordDiagram",
     "Circle",
@@ -301,6 +307,7 @@ __all__ = [
     "HexStarLattice",
     "HexagonalTiling",
     "HilbertCurve",
+    "HopfFibers",
     "HyperbolicSpiral",
     "Hypocycloid",
     "Hypotrochoid",
@@ -309,6 +316,7 @@ __all__ = [
     "Icosahedron",
     "ImpossibleCube",
     "InterlockingDecagons",
+    "KleinBottleView",
     "KochAntisnowflake",
     "KochCurve",
     "KochSnowflake",
@@ -340,6 +348,8 @@ __all__ = [
     "PenroseTiling",
     "PenroseTriangle",
     "Phyllotaxis",
+    "PoincarePentagons",
+    "PoincareTile",
     "PointGrid",
     "PoissonDiscPoints",
     "PolarExpression",
@@ -363,6 +373,7 @@ __all__ = [
     "SierpinskiCarpet",
     "SierpinskiTriangle",
     "SnubSquare",
+    "SpiralArray",
     "SpiralBase",
     "SpiralBetween",
     "Spirograph",
@@ -382,6 +393,7 @@ __all__ = [
     "Terdragon",
     "Tetrahedron",
     "TheodorusSpiral",
+    "TorusKnot",
     "TriangularTiling",
     "Triquetra",
     "Trochoid",

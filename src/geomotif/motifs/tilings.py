@@ -1,6 +1,6 @@
-"""Tilings: the periodic ones, the aperiodic ones, and one that rolls dice.
+"""Tilings of the Euclidean and hyperbolic planes.
 
-Three ways of covering the plane, and the difference between them is worth
+Several ways of covering a plane, and the difference between them is worth
 knowing before you pick a class.
 
 A **periodic** tiling has a unit cell and two translations that repeat it
@@ -31,23 +31,31 @@ be checked directly: every tile it emits is a unit rhomb.
 which is exactly the thing :class:`~geomotif.LatticeTiling` cannot express --
 one cell, stamped everywhere. So it places its own cells, and seeds its own
 generator so a given seed always draws the same tiles.
+
+:class:`PoincarePentagons` reflects a right-angled pentagon across its edges
+to tile the hyperbolic plane inside the Poincaré unit disk.
 """
 
 from __future__ import annotations
 
+import cmath
 import math
 import random
+from collections import deque
 from dataclasses import dataclass, field
+from itertools import pairwise
+from sys import float_info
 from typing import TYPE_CHECKING, ClassVar, override
 
 from ..bases import LatticeTiling, SubstitutionTiling
 from ..core.motif import Motif
+from ..core.range import Range
 from ..core.registry import register, spec
 from ..core.types import Bounds, Design, Path
 from ._common import arc_points, ring_points
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Sequence
+    from collections.abc import Callable, Iterable, Iterator, Sequence
 
     from ..core.types import Point
 
@@ -58,6 +66,8 @@ __all__ = [
     "HexagonalTiling",
     "PenroseP2",
     "PenroseP3",
+    "PoincarePentagons",
+    "PoincareTile",
     "RhombilleTiling",
     "SnubSquare",
     "SquareTiling",
@@ -729,3 +739,210 @@ class AmmannBeenker(Motif):
                 f"smaller than one tile of size {self.size}"
             )
         return Design(tuple(Path(corners, closed=True) for corners in tiles), meta=spec(self))
+
+
+# --- hyperbolic -------------------------------------------------------------
+
+
+_MAX_POINCARE_TILES = 4096
+_MAX_POINCARE_POINTS = 250_000
+_MAX_SUBDIVISIONS = 128
+
+
+def _is_disk_number(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _disk_key(point: complex) -> Point:
+    # Reflections can return to the same point by different routes. Keep
+    # the film's rounding for identity and retain full precision for drawing.
+    return round(point.real, 7), round(point.imag, 7)
+
+
+def _disk_reflection(a: complex, b: complex) -> Callable[[complex], complex]:
+    # Moving a to the origin turns this geodesic into a diameter, where
+    # reflection is complex conjugation followed by a rotation.
+    conjugate = a.conjugate()
+    direction = (b - a) / (1.0 - conjugate * b)
+    phase = direction / direction.conjugate()
+
+    def reflect(z: complex) -> complex:
+        w = phase * ((z - a) / (1.0 - conjugate * z)).conjugate()
+        return (w + a) / (1.0 + conjugate * w)
+
+    return reflect
+
+
+type _RootFive = tuple[int, int]  # a + b sqrt(5)
+
+
+@dataclass(frozen=True, slots=True)
+class _PentagonRadius:
+    # Track the center and side normals in the hyperboloid model. If r is
+    # the inradius, sinh(r)^2 = 1/sqrt(5). The normals' time components in
+    # units of sinh(r) start at one. A center level h has time component
+    # 1 + 2 h/sqrt(5), hence disk radius squared h/(sqrt(5) + h).
+    level: _RootFive = (0, 0)
+    normals: tuple[_RootFive, ...] = ((1, 0),) * 5
+
+    def reflected(self, side: int) -> _PentagonRadius:
+        a, b = self.normals[side]
+        normals = list(self.normals)
+        normals[side] = (-a, -b)
+        # Adjacent normals are orthogonal. The other two have inner product
+        # -(1 + sqrt(5))/2 with this normal, so reflection adds (1 + sqrt(5))
+        # times its time component to theirs.
+        for other in ((side + 2) % 5, (side + 3) % 5):
+            c, d = normals[other]
+            normals[other] = c + a + 5 * b, d + a + b
+        return _PentagonRadius((self.level[0] + a, self.level[1] + b), tuple(normals))
+
+    def inside(self, numerator: int, complement: int) -> bool:
+        # For cutoff squared n/d, test h(d - n) - n sqrt(5) < 0.
+        # Squaring opposite-sign terms compares them without rounding.
+        a = self.level[0] * complement
+        b = self.level[1] * complement - numerator
+        if a >= 0:
+            return b < 0 and a * a < 5 * b * b
+        return b <= 0 or a * a > 5 * b * b
+
+
+def _poincare_tiles(cutoff: float) -> Iterator[tuple[complex, tuple[complex, ...]]]:
+    half_center_angle, half_corner_angle = math.pi / 5.0, math.pi / 4.0
+    corner_radius = math.sqrt(
+        math.cos(half_center_angle + half_corner_angle)
+        / math.cos(half_center_angle - half_corner_angle)
+    )
+    seed = tuple(cmath.rect(corner_radius, i * math.tau / 5.0) for i in range(5))
+    numerator, denominator = cutoff.as_integer_ratio()
+    numerator *= numerator
+    complement = denominator * denominator - numerator
+    pending = deque([(0j, seed, _PentagonRadius())])
+    seen = {_disk_key(0j)}
+    vertices: dict[Point, complex] = {}
+    while pending:
+        center, corners, radius = pending.popleft()
+        # Match shared mesh corners exactly. Keep each reflection's own
+        # intermediate coordinates for the traversal of subsequent shells.
+        yield center, tuple(vertices.setdefault(_disk_key(z), z) for z in corners)
+        for side, (a, b) in enumerate(pairwise((*corners, corners[0]))):
+            reflect = _disk_reflection(a, b)
+            neighbor = reflect(center)
+            key = _disk_key(neighbor)
+            if key in seen:
+                continue
+            neighbor_radius = radius.reflected(side)
+            if not neighbor_radius.inside(numerator, complement):
+                continue
+            if len(seen) == _MAX_POINCARE_TILES:
+                raise ValueError(
+                    f"cutoff {cutoff} exceeds {_MAX_POINCARE_TILES} tiles. Reduce cutoff."
+                )
+            seen.add(key)
+            pending.append((neighbor, tuple(map(reflect, corners)), neighbor_radius))
+
+
+def _geodesic_samples(a: complex, b: complex, subdivisions: int) -> Iterator[complex]:
+    yield a
+    conjugate = a.conjugate()
+    endpoint = (b - a) / (1.0 - conjugate * b)
+    radius = abs(endpoint)
+    direction = endpoint / radius
+    # In the disk centered at a, hyperbolic distance is twice atanh(radius).
+    step = math.atanh(radius) / subdivisions
+    for i in range(1, subdivisions):
+        w = direction * math.tanh(i * step)
+        yield (w + a) / (1.0 + conjugate * w)
+    yield b
+
+
+@dataclass(frozen=True, slots=True)
+class PoincareTile:
+    """A hyperbolic center and the five corners in boundary order."""
+
+    center: Point
+    corners: tuple[Point, ...]
+
+
+@register("tiling.poincare-pentagons", family="tiling", example={"cutoff": 0.95})
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PoincarePentagons(Motif):
+    """A patch of the regular {5,4} tessellation in the Poincaré unit disk.
+
+    Four right-angled pentagons meet at each interior vertex. Each shared
+    edge is drawn once as an open path. Patches exceeding 4,096 tiles or
+    250,000 path points raise ``ValueError``.
+
+    Parameters
+    ----------
+    cutoff : float, optional
+        Exclusive Euclidean radius for tile centers, between 0 and 1.
+        Membership uses the exact center radius. Returned coordinates are
+        floating-point approximations.
+        Edges can extend past this radius while staying inside the unit disk.
+    subdivisions : int, optional
+        Number of equal hyperbolic intervals per edge, from 1 to 128. Use
+        2 for both endpoints and the hyperbolic midpoint.
+    rotation : float, optional
+        Angle of the seed pentagon's first corner, in radians counterclockwise
+        from the positive x-axis. Defaults to a corner straight up.
+    """
+
+    cutoff: float = field(default=0.85, metadata=Range(0.01, 0.99, step=0.001))
+    subdivisions: int = field(default=8, metadata=Range(1, _MAX_SUBDIVISIONS, step=1))
+    rotation: float = math.pi / 2.0
+
+    def __post_init__(self) -> None:
+        if not _is_disk_number(self.cutoff) or not 0.0 < self.cutoff < 1.0:
+            raise ValueError(
+                f"cutoff must be a number strictly between 0 and 1, got {self.cutoff!r}"
+            )
+        if type(self.subdivisions) is not int or not 1 <= self.subdivisions <= _MAX_SUBDIVISIONS:
+            raise ValueError(
+                f"subdivisions must be an integer from 1 to {_MAX_SUBDIVISIONS}, "
+                f"got {self.subdivisions!r}"
+            )
+        if (
+            not _is_disk_number(self.rotation)
+            or not -float_info.max <= self.rotation <= float_info.max
+        ):
+            raise ValueError(f"rotation must be a finite angle in radians, got {self.rotation!r}")
+
+    def tiles(self) -> Iterator[PoincareTile]:
+        """Yield rotated tiles in breadth-first reflection order, starting at the origin.
+
+        The traversal uses the same cutoff and tile limit as ``build()``.
+        Edge subdivisions and the path-point limit apply only to ``build()``.
+        Shared corners have identical coordinates across tiles and match
+        the stroke endpoints. Reflections can reverse corner winding.
+        """
+        rotation = cmath.rect(1.0, self.rotation)
+
+        def point(z: complex) -> Point:
+            z *= rotation
+            return z.real, z.imag
+
+        for center, corners in _poincare_tiles(self.cutoff):
+            yield PoincareTile(point(center), tuple(map(point, corners)))
+
+    @override
+    def build(self) -> Design:
+        edges: dict[tuple[complex, complex], None] = {}
+        for _, corners in _poincare_tiles(self.cutoff):
+            for a, b in pairwise((*corners, corners[0])):
+                if (b, a) not in edges:
+                    edges[a, b] = None
+
+        if len(edges) * (self.subdivisions + 1) > _MAX_POINCARE_POINTS:
+            raise ValueError(
+                f"cutoff {self.cutoff} and subdivisions {self.subdivisions} exceed "
+                f"{_MAX_POINCARE_POINTS} path points. Reduce cutoff or subdivisions."
+            )
+
+        # Choose the patch before rotating it so the cutoff is orientation-independent.
+        rotation = cmath.rect(1.0, self.rotation)
+        paths = []
+        for a, b in edges:
+            samples = (point * rotation for point in _geodesic_samples(a, b, self.subdivisions))
+            paths.append(Path(tuple((point.real, point.imag) for point in samples)))
+        return Design(tuple(paths), meta=spec(self))

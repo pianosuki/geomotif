@@ -14,7 +14,7 @@ geomotif render --spec my-design.json --out out.svg
 geomotif render tiling.truchet --out plot.svg --paper a4 --optimize
 geomotif render fractal.hilbert --out h.gif --frames 60   # an animation
 geomotif explore rose --out rose.html           # sliders for its parameters
-geomotif gallery --out gallery                  # all 147, plus a manifest
+geomotif gallery --out gallery                  # all available motifs and a manifest
 geomotif demo                                   # the spacing showcase (needs matplotlib)
 ```
 
@@ -122,8 +122,18 @@ geomotif render spiral.golden --samples 50 | tail -n +2 | while IFS=, read x y; 
 done
 ```
 
-`--fit 800x600` scales onto a canvas, `--precision N` sets the decimals written,
-and `--title` sets the SVG document title or the figure title.
+`--fit 800x600` scales the geometry to fit inside an 800 by 600 rectangle.
+This matters for small drawings. The Poincaré disk is two units wide, so
+at its original size a one-unit SVG stroke covers half the disk. Give the
+lines room to separate when you export.
+
+```bash
+geomotif render tiling.poincare-pentagons --fit 800x800 --out disk.svg
+geomotif render spiral.array --fit 800x800 --out pool.svg
+```
+
+Omit `--fit` to keep the original coordinates in CSV. Use `--precision N`
+to set the number of decimal places and `--title` to name the SVG or figure.
 
 `--snap STEP` puts every coordinate on a grid of that size — `--snap 0.5` for
 half units, `--snap 5` for a five-unit lattice, neither of which `--precision`
@@ -206,8 +216,8 @@ geomotif gallery --out gallery --size 320
 
 renders every available motif to SVG at its registered example, and writes a
 `manifest.json` beside them holding each one's name, family, summary and spec.
-All 147 take about two seconds. On an install without the optional extras it
-writes what it can and reports the rest as skipped rather than failing.
+If you installed Geomotif without the optional extras, the command
+writes the available drawings and lists the motifs it skipped.
 
 The [documentation gallery](../gallery/index.md) is the same idea with pages
 around it: `tools/gendocs.py` walks the registry the same way and writes the

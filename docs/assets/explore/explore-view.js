@@ -3,7 +3,7 @@
 // View layer: small shared helpers (XML prolog strip, HTML escape, status,
 // progress, flash, download) and the stage's zoom/pan + theme/grid/axes/labels
 // toggles. Everything is pure client-side viewBox math on the already-rendered
-// SVG (never calls Pyodide, never busts the LRU), and the toggle state
+// drawing or wireframe. The toggle state
 // persists in localStorage across sessions. The coordinate grid overlay is
 // painted by explore-grid.js; this module owns the toggle buttons, the cursor
 // coordinate readout, and the zoom indicator.
@@ -73,7 +73,7 @@
 
   function svgRect() {
     const svg = motifSvg();
-    return svg ? svg.getBoundingClientRect() : null;
+    return E.spatial.active() ? E.spatial.rect() : svg ? svg.getBoundingClientRect() : null;
   }
 
   // Read the rendered <svg>'s own viewBox into `naturalVB` -- the box the
@@ -118,6 +118,11 @@
 
   function applyViewBox() {
     const svg = motifSvg();
+    if (E.spatial.active()) {
+      E.spatial.draw();
+      updateZoomInd();
+      return;
+    }
     if (!svg || !E.viewBox) return;
     svg.setAttribute("viewBox", `${E.viewBox.x} ${E.viewBox.y} ${E.viewBox.w} ${E.viewBox.h}`);
     // The grid overlay mirrors the motif's box on every zoom/pan tick, and the
@@ -184,6 +189,7 @@
     if (!E.viewBox || e.button !== 0) return;
     // Ignore presses on the floating toolbar so its buttons still work.
     if (e.target.closest(".stage-toolbar")) return;
+    if (E.spatial.beginOrbit(e)) return;
     // Block the browser's text selection during the drag: without this a fast
     // pan selects the grid labels and any other text under the pointer.
     e.preventDefault();
@@ -362,6 +368,7 @@
   }
   E.worldCoords = worldCoords;
   function updateReadout(e) {
+    if (E.spatial.active()) return;
     if (!E.viewBox) { coordReadoutEl.textContent = ""; return; }
     const r = svgRect();
     if (!r || !r.width || !r.height) return;
