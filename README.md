@@ -9,8 +9,14 @@
   <img src="docs/assets/rose.maurer.svg" width="140" alt="Maurer rose">
   <img src="docs/assets/fractal.hilbert.svg" width="140" alt="Hilbert curve">
   <img src="docs/assets/tiling.penrose-p3.svg" width="140" alt="Penrose P3 tiling">
-  <img src="docs/assets/knot.celtic-grid.svg" width="140" alt="Celtic knot plait">
   <img src="docs/assets/mandala.svg" width="140" alt="mandala">
+</p>
+
+<p align="center">
+  <a href="https://pianosuki.github.io/geomotif/explore/#spatial.torus-knot"><img src="docs/assets/spatial.torus-knot.svg" width="140" alt="Trefoil knot"></a>
+  <a href="https://pianosuki.github.io/geomotif/explore/#spatial.hopf"><img src="docs/assets/spatial.hopf.svg" width="140" alt="Linked Hopf fibers"></a>
+  <a href="https://pianosuki.github.io/geomotif/explore/#spatial.klein-bottle"><img src="docs/assets/spatial.klein-bottle.svg" width="140" alt="Klein bottle"></a>
+  <a href="https://pianosuki.github.io/geomotif/explore/#spatial.24-cell"><img src="docs/assets/spatial.24-cell.svg" width="140" alt="Projection of a 24-cell"></a>
 </p>
 
 <p align="center">
@@ -148,31 +154,37 @@ checks plugin discovery by installing it in a clean environment on every push.
 
 ## What's in the box
 
-The [full catalog](docs/catalog.md) covers **153 motifs in 20 families**. The
-[gallery](https://pianosuki.github.io/geomotif/gallery/) shows each motif.
+The [catalog](docs/catalog.md) lists **153 motifs in 20 families**.
+Browse the [gallery](https://pianosuki.github.io/geomotif/gallery/) for
+drawings, example code and parameter defaults.
 
-| Family | | What is in it |
-|---|--:|---|
-| **spiral** | 12 | `SpiralArray`, Archimedean, logarithmic, golden, Fibonacci (a quarter-circle approximation based on Fibonacci radii), Fermat, hyperbolic, lituus, Theodorus, Euler/clothoid, circle involute, and the endpoint-to-endpoint `SpiralBetween` |
-| **primitive** | 16 | circle, ellipse, arc, sector, line, rectangle, rounded rectangle, regular polygon, star polygon (the `{n/k}` family, with two triangles for `{6/2}`), superellipse, squircle, Reuleaux polygon, egg, point grid, Poisson disc |
-| **curve** | 18 | heart, cardioid, lemniscate, Cassini oval (two strokes when it really is two lobes), limaçon, butterfly, fish, bow, astroid, deltoid, nephroid, folium, cochleoid, cycloid, trochoid, witch of Agnesi, cornoid |
-| **roulette** | 6 | hypotrochoid, epitrochoid, hypocycloid, epicycloid, Spirograph in the toy's own terms, and `Epicycles` with two arms for a trochoid or more arms for a Fourier drawing |
-| **polar** | 4 | rose (`n` petals when the reduced numerator times the denominator is odd, `2n` otherwise), Maurer rose, phyllotaxis, and a one-off radius function |
-| **harmonic** | 3 | Lissajous, harmonic, and harmonograph |
-| **fractal** | 23 | Koch, Minkowski, Sierpiński, dragon, Lévy C, Hilbert, Moore, Peano, Gosper, Vicsek and other grammar-based curves (16 in all), plus the carpet, Cantor set, Pythagoras tree, H-tree, Apollonian gasket (Descartes' circle theorem, so the curvatures come out integral), and two by chaos game |
-| **graph** | 7 | complete, cyclic/circulant, bipartite, chord diagram, prime chords, and the modular times-table cardioid |
-| **string-art** | 3 | the corner parabola, polygon and circle patterns, and the general envelope construction |
-| **tiling** | 13 | Poincaré pentagons, square, triangular, hexagonal, rhombille, Cairo pentagonal, truncated square, snub square, herringbone at any brick proportion, Penrose P3 and P2, Ammann–Beenker, and Truchet with a random choice per cell |
-| **sacred** | 7 | vesica, seed, flower, fruit, Metatron's cube, Sri Yantra, and the golden rectangle |
-| **guilloche** | 3 | the engine-turned line work of banknotes and watch dials |
-| **girih** | 6 | the five Islamic strapwork tiles, tenfold layouts, Hankin's rule applied until the tiles vanish and ten-pointed stars are left, and the shamsa rosettes |
-| **knot** | 5 | triquetra, endless knot, circular and square Celtic knots, and the plait used to build knotwork panels, with computed crossings |
-| **solid** | 7 | the five Platonic solids and the truncated icosahedron as wireframes, through an orthographic, isometric or perspective projection |
-| **spatial** | 4 | camera projections of a torus knot, Hopf fibers, a Klein bottle and a 24-cell |
-| **illusion** | 6 | Penrose triangle and stairs, impossible cube, Necker cube, café wall, moiré. The Penrose triangle and stairs use open 3D walks that appear closed in an isometric view |
-| **voronoi** | 4 | Delaunay, Voronoi, cells with an optional inset, and Lloyd's relaxation. These declare `requires="scipy"` and can be listed and described with the core install |
-| **symmetry** | 1 | experimental point sets relaxed within `Cn`/`Dn` symmetry orbits, such as fifteen points with fivefold mirror symmetry |
-| **mandala** | 5 | repeated rings, a `Cn`/`Dn` kaleidoscope, a snowflake grown from a seed, spokes and layered rings. The unit can be any object with a `build()` method |
+To try the 3D viewer, [open a torus knot](https://pianosuki.github.io/geomotif/explore/#spatial.torus-knot)
+and drag to orbit it. All four **spatial** motifs have an interactive
+wireframe. Choose **View drawing** to see the flat projection. The **solid**
+family displays projected polyhedra on the 2D stage.
+
+| Family | Count | Examples |
+|---|---:|---|
+| **spatial** | 4 | Torus knots, Hopf fibers, a Klein bottle and a 24-cell that rotates in four dimensions |
+| **solid** | 7 | The five Platonic solids, a truncated icosahedron and custom polyhedra defined by vertices and edges |
+| **primitive** | 16 | Lines, arcs, circles, ellipses, rectangles, regular polygons, stars with inner and outer radii, star polygons, squircles and point grids |
+| **curve** | 18 | Bernoulli and Gerono lemniscates, Cassini ovals, cardioids, limaçons, cycloids, trochoids and the witch of Agnesi |
+| **spiral** | 12 | Archimedean, golden, Fibonacci and Euler spirals, arrays of spiral arms and spirals between two endpoints |
+| **roulette** | 6 | Hypotrochoids, epitrochoids, hypocycloids, epicycloids, Spirograph patterns and Fourier drawings with epicycles |
+| **polar** | 4 | Roses, Maurer roses, phyllotaxis and custom radius functions |
+| **harmonic** | 3 | Lissajous figures, harmonic curves and harmonographs |
+| **fractal** | 23 | Koch snowflakes, dragon curves, Hilbert and Peano curves, Sierpiński triangles and carpets, Apollonian gaskets and the Barnsley fern |
+| **graph** | 7 | Complete, circulant and bipartite graphs, chord diagrams, prime chords, modular addition and multiplication |
+| **string-art** | 3 | Parabolic corners, strung polygons and envelopes formed by joining points on two curves |
+| **tiling** | 13 | Poincaré pentagons, Cairo pentagons, herringbone, Penrose P2 and P3, Ammann–Beenker and Truchet tilings |
+| **sacred** | 7 | Vesica piscis, seed, flower and fruit of life, Metatron's cube, Sri Yantra and the golden rectangle |
+| **guilloche** | 3 | Woven bands, layered rosettes and banknote patterns |
+| **girih** | 6 | Strapwork tiles, six-pointed stars, tenfold tilings, interlocking decagons, shamsa rosettes and rosette tilings |
+| **knot** | 5 | Triquetra, endless knot, circular and square Celtic knots and woven panels with computed crossings |
+| **illusion** | 6 | Penrose triangle and stairs, impossible cube, Necker cube, café wall and moiré patterns |
+| **voronoi** | 4 | Delaunay triangulations, Voronoi diagrams, inset cells and Lloyd relaxation. Rendering requires SciPy |
+| **symmetry** | 1 | Experimental point sets with cyclic or dihedral symmetry and adjustable spacing through relaxation |
+| **mandala** | 5 | Rings of repeated motifs, kaleidoscopes, snowflakes, radial spokes and concentric circles |
 
 Use the registry to look up motifs and inspect their parameters.
 
@@ -188,12 +200,16 @@ registry.describe("voronoi.diagram").available  # False without the [scipy] extr
 
 ## Draw a 3D wireframe
 
-Open the [torus knot in Explorer](https://pianosuki.github.io/geomotif/explore/#spatial.torus-knot)
-and drag to orbit it. The four registered camera projections build ordinary
-2D designs for the same exporters as the rest of the catalog.
-[Draw a 3D motif](docs/guide/spatial.md) gives the Python and CLI commands.
-For a custom camera path, [ride through a trefoil](docs/guide/spatial.md#ride-the-trefoil)
-with the experimental spatial API.
+Each spatial motif saves the camera angles and perspective in its recipe.
+In Python, `.build()` returns a 2D `Design` you can plot or export. The
+[spatial guide](docs/guide/spatial.md#use-a-registered-projection) shows
+how to render the same view from the command line.
+
+For custom geometry, the experimental 3D API lets you
+[lift a tiling onto a dome](docs/guide/spatial.md#turn-a-tiling-into-a-dome),
+[sweep a tube along a trefoil](docs/guide/spatial.md#sweep-a-trefoil) or
+[move a camera along the knot](docs/guide/spatial.md#ride-the-trefoil)
+with a `CameraRail`.
 
 ## Designs, paths and points
 

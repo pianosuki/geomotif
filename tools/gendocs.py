@@ -70,9 +70,8 @@ GALLERY_INK = "#0b0b0b"
 #: that stays legible on a white page and on a black one alike.
 HERO_INK = "#808080"
 
-#: The motifs the README leads with. Chosen for variety rather than rank: a
-#: spiral, a polar figure, a fractal, an aperiodic tiling, a knot and a
-#: composition, so the strip shows the range instead of six of one thing.
+#: The README shows five planar drawings and four camera views.
+#: The docs also use the Celtic knot, which wraps onto a row of its own on GitHub.
 HERO = (
     "spiral.golden",
     "rose.maurer",
@@ -80,6 +79,10 @@ HERO = (
     "tiling.penrose-p3",
     "knot.celtic-grid",
     "mandala",
+    "spatial.torus-knot",
+    "spatial.hopf",
+    "spatial.klein-bottle",
+    "spatial.24-cell",
 )
 
 #: How long a generated constructor call may get before the gallery falls back
@@ -491,7 +494,7 @@ def _catalog(out: Path) -> Iterator[Path]:
 
 
 def _hero(out: Path) -> Iterator[Path]:
-    """Render the images the README leads with.
+    """Render the images shared by the README and the documentation.
 
     Committed, unlike the gallery, because GitHub renders a README without ever
     running mkdocs. They are small, monochrome and written by geomotif's own SVG
