@@ -267,7 +267,7 @@ mandala with 330 KB of coordinates can fit in a 1.5 KB spec.
 
 ```json
 {
-  "geomotif": "1.3.2",
+  "geomotif": "1.4.0",
   "motif": "spiral.fibonacci",
   "params": { "quarters": 9, "size": 10.0 }
 }

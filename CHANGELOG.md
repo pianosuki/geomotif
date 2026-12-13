@@ -4,6 +4,58 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+## [1.4.0] — 2026-12-13
+
+Turn a wire drawing in the browser, then save that view as a recipe you
+can render from Python or the CLI. Six new motifs bring the catalog to
+153 in 20 families. The core still has no runtime dependencies.
+
+### Added
+
+- The spatial family includes `spatial.torus-knot`, `spatial.hopf`,
+  `spatial.klein-bottle` and `spatial.24-cell`. Each camera projects
+  the wire to a regular 2D design. Its `wire()` method gives access to
+  the experimental 3D paths.
+- Explorer adds drag, touch and keyboard orbit controls, a turntable
+  and a view of the projected drawing. Camera settings travel with
+  shared links, specs and animation tracks.
+- `SpiralArray` (`spiral.array`) draws equally spaced spiral arms.
+  `PoincarePentagons` (`tiling.poincare-pentagons`) draws shared edges once and
+  uses exact shell boundaries to select tiles. Its `tiles()` method yields
+  `PoincareTile` values with each tile's hyperbolic center and five corners.
+  Shared corners match the endpoints of the drawn edges exactly.
+- Experimental `geomotif.spatial` lifts planar designs, samples paths by
+  world distance and projects geometry with perspective or orthographic
+  cameras. Clipping keeps points on the near plane and preserves styles
+  on split strokes. Projected edges retain their source indices, and
+  projection raises `ValueError` when coordinates overflow. Cameras
+  expose their oriented axes, support placing points at a chosen depth,
+  and can capture a `CameraPose` for reflection across a plane.
+- Experimental `geomotif.rails` with `CameraRail` for travel by distance
+  and `interpolate_pose` for turning between views. The camera rail example
+  renders the view inside a closed trefoil tunnel.
+- Experimental `geomotif.knots` for torus knots, circular sections and
+  parallel transport along open and closed tubes. Tube transport supports
+  nearly reversed tangents and rejects an exact reversal.
+- Experimental `geomotif.polytopes.cell24()` for rotating the regular 24-cell
+  in four dimensions and projecting its edges into a 3D wire drawing.
+  The shared `Cell24` exposes its `Point4` vertices and ordered edges.
+- Experimental `geomotif.fibrations.hopf_fiber` for stereographically
+  projecting circles from the unit 3-sphere.
+- Experimental `geomotif.surfaces.KleinBottle` for tracing both lobes of a
+  figure-eight immersion and unfolding the surface into a ring.
+- A spatial guide showing how to project geometry, follow camera rails and
+  export the resulting drawings with the existing SVG writer.
+
+### Fixed
+
+- The Explorer guide has its own page at `/explorer/`. Staging the
+  application at `/explore/` now preserves the guide.
+- Manual release runs build and check distributions. Only pushes of
+  matching version tags can publish to PyPI.
+
 ## [1.3.2] — 2026-12-09
 
 Python 3.15 joins the supported interpreters, and the suite runs again on
@@ -860,6 +912,8 @@ this name or number; `geomotif` 1.0.0 is the first release of anything.
 - Optional matplotlib helpers (`geomotif.plotting`) behind the `plot` extra.
 - `geomotif-demo` console command / `python -m geomotif` showcase.
 
+[Unreleased]: https://github.com/pianosuki/geomotif/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/pianosuki/geomotif/releases/tag/v1.4.0
 [1.3.2]: https://github.com/pianosuki/geomotif/releases/tag/v1.3.2
 [1.3.1]: https://github.com/pianosuki/geomotif/releases/tag/v1.3.1
 [1.3.0]: https://github.com/pianosuki/geomotif/releases/tag/v1.3.0
