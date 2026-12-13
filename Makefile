@@ -97,6 +97,7 @@ explore-stage: build docs ## Build the wheel and stage the explorer SPA + wheel 
 	    docs/assets/explore/explore-pybridge.js \
 	    docs/assets/explore/explore-grid.js \
 	    docs/assets/explore/explore-view.js \
+	    docs/assets/explore/explore-spatial.js \
 	    docs/assets/explore/explore-fragment.js \
 	    docs/assets/explore/explore-controls.js \
 	    docs/assets/explore/explore-catalog.js \

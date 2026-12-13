@@ -295,7 +295,7 @@ header {
 }
 @media (max-width: 50rem) {
   .layout { grid-template-columns: 1fr; padding: 1rem; gap: 1rem; height: auto; }
-  .rail { max-height: none !important; }
+  .rail { max-height: none; }
 }
 
 /* --- rail (families + motif list) ------------------------------------------ */
@@ -933,6 +933,7 @@ pre.command {
    drag, and they clear themselves when there is no viewBox (no motif loaded)
    or the pointer has left the stage. The mono font matches the rest of the
    drafting-surface readouts. */
+.camera-readout,
 .coord-readout,
 .zoom-ind {
   position: absolute;
@@ -1520,3 +1521,87 @@ pre.command {
   color: var(--faint);
 }
 .touch-hint code { font-family: var(--mono); }
+
+/* The spatial viewer occupies the same square as the drawing. */
+#wireframe {
+  position: absolute;
+  inset: 0.5rem;
+  width: calc(100% - 1rem);
+  height: calc(100% - 1rem);
+}
+#wireframe:focus-visible { outline: 2px solid var(--accent); border-radius: var(--r); }
+.in-space .grid-overlay, .in-space .tg-popover, .in-space .tb-sep,
+.in-space #tg-gear, .in-space .coord-readout,
+.camera-row[hidden], .camera-row .tb[hidden], .camera-readout:empty { display: none; }
+.camera-readout { left: 0.6rem; white-space: pre; }
+.camera-row, .camera-buttons {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.camera-row {
+  margin: 0.55rem auto 0;
+  max-width: min(100%, 100vh - 8rem);
+  justify-content: space-between;
+}
+.camera-row .tb {
+  height: 1.85rem;
+  padding: 0 0.5rem;
+  font: 500 0.78rem var(--sans);
+  border-color: var(--line);
+  background: var(--panel);
+}
+.camera-row .tb:hover { border-color: var(--line-2); background: var(--panel-2); }
+.camera-row .tb[aria-pressed="true"] {
+  color: var(--accent-ink);
+  border-color: var(--accent-soft);
+  background: var(--accent-soft);
+}
+#browse { display: none; }
+.motifs li:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.stage-area:has(.camera-row:not([hidden])) .stage,
+.camera-row { max-width: min(100%, max(16rem, 100svh - 11rem)); }
+@media (max-width: 74rem) {
+  .layout { grid-template-columns: minmax(0, 1fr) minmax(17rem, 30%); gap: 1rem; padding: 1rem; }
+  .rail { grid-column: 1 / -1; padding: 0.55rem 0.85rem; }
+  .rail > .label { display: none; }
+  #browse {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 1.65rem;
+    gap: 0.6rem;
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--ink);
+    font: 0.83rem var(--mono);
+    cursor: pointer;
+  }
+  #browse::before { content: "Motifs"; color: var(--muted); font: 600 0.7rem var(--sans); text-transform: uppercase; letter-spacing: 0.08em; }
+  #browse::after { content: "⌄"; color: var(--muted); margin-left: auto; }
+  #browse[aria-expanded="true"]::after { transform: rotate(180deg); }
+  #browse[aria-expanded="false"] + #motif-picker { display: none; }
+  #motif-picker { max-height: 44svh; overflow: auto; }
+  .controls, .animator { grid-column: auto; }
+  .stage-area:has(.camera-row:not([hidden])) .stage,
+  .camera-row { max-width: min(100%, max(16rem, 100svh - 14rem)); }
+}
+@media (max-width: 50rem) {
+  header { gap: 0.55rem; padding: 0.6rem 0.85rem; }
+  .wordmark .dim { display: none; }
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 0.75rem; padding: 0.75rem; }
+  .stage-area { display: contents; }
+  .stage-wrap, .camera-row, .stage-scrubber { width: 100%; }
+  .stage-area .meta { order: 1; margin-top: 0; }
+  .camera-row { margin-top: -0.35rem; }
+  .camera-row .tb { font-size: 0.74rem; padding: 0 0.42rem; height: 2rem; }
+  .camera-buttons { gap: 0.18rem; }
+  .nav-pill, .mode-tab { padding-inline: 0.52rem; }
+}
+@media (max-width: 27rem) {
+  .wordmark b { display: none; }
+  header { gap: 0.35rem; padding-inline: 0.7rem; }
+  .camera-row .tb { padding-inline: 0.28rem; }
+}

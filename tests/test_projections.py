@@ -2,7 +2,11 @@
 
 import json
 import math
+import re
+from array import array
 from dataclasses import replace
+from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -130,3 +134,33 @@ def test_the_knot_picker_offers_closed_tubes(winding):
     knot = TorusKnot(winding=winding)
     assert all(path.closed for path in knot.wire().paths)
     assert from_spec(to_spec(knot)) == knot
+
+
+def test_browser_bridge_draws_the_same_wire_and_writes_the_cli_svg():
+    script = Path(__file__).resolve().parents[1] / "docs/assets/explore/explore-pybridge.js"
+    bridge = script.read_text(encoding="utf-8").split("const PY_CODE = `", 1)[1].split("`;", 1)[0]
+    namespace: dict[str, Any] = {}
+    exec(compile(bridge, str(script), "exec"), namespace)
+    for name, cls in VIEWS.items():
+        view = cls(pitch=90)
+        params = json.dumps(to_spec(view)["params"])
+        packet = iter(array("d", namespace["spatial_wire"](name, params)))
+        for path in view.wire().paths:
+            assert next(packet) == len(path.points) * (-1 if path.closed else 1)
+            assert [(next(packet), next(packet), next(packet)) for _ in path.points] == list(
+                path.points
+            )
+        assert next(packet, None) is None
+        assert namespace["export_svg"](name, params) == to_svg(view.build())
+
+
+def test_pages_and_local_stage_include_the_viewer():
+    root = Path(__file__).resolve().parents[1]
+    scripts = re.findall(
+        r'<script src="([^"]+)"', (root / "docs/assets/explore/index.html").read_text()
+    )
+    assert "explore-spatial.js" in scripts
+    for config in ("Makefile", ".github/workflows/docs.yml"):
+        stage = (root / config).read_text()
+        for script in scripts:
+            assert f"docs/assets/explore/{script}" in stage

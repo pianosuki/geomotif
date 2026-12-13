@@ -226,6 +226,7 @@
     const choices = p.choices || [];
     const select = document.createElement("select");
     select.className = "control-select";
+    select.setAttribute("aria-label", p.name);
     if (disabled) select.disabled = true;
     for (const c of choices) {
       const opt = document.createElement("option");
@@ -380,6 +381,8 @@
     input.max = max;
     input.step = step;
     input.value = st[p.name];
+    input.dataset.parameter = p.name;
+    input.setAttribute("aria-label", p.name);
     if (disabled) input.disabled = true;
     const out = document.createElement("output");
     out.className = "slider-val";

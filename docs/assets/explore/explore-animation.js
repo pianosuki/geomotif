@@ -147,7 +147,7 @@
       !RESERVED.has(p.name) && (p.annotation === "int" || p.annotation === "float"));
     const tracks = {};
     if (nums.length) {
-      const p = nums[0];
+      const p = info.family === "spatial" ? nums.find((p) => p.name === "yaw") : nums[0];
       const cur = st[p.name];
       let v0, v1;
       if (p.min != null && p.max != null) {
@@ -306,6 +306,8 @@
     if (!E.current) return;
     const info = E.byName[E.current];
     if (!info || !info.available) return;
+    E.spatial.suspend();
+    clearTimeout(E.renderTimer);
     E.animOn = true;
     E.anim = opts.recipe ? recipeToAnim(opts.recipe) : defaultAnim(info, E.state);
     // A fresh timeline starts with no slider adjustments: any parameter moved
@@ -360,7 +362,10 @@
     // and could briefly flash before the new motif renders).
     if (!opts.skipStillRender) {
       const info = E.byName[E.current];
-      if (info && info.available) E.render(info, E.state);
+      if (info && info.available) {
+        E.spatial.select(info);
+        E.render(info, E.state);
+      }
     }
     // Mirror the exit onto the header's tab strip (see enterAnim).
     if (E.syncModeTabs) E.syncModeTabs();

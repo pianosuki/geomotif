@@ -23,6 +23,27 @@ from geomotif.core.style import (
 )
 from geomotif.io.spec import from_spec
 from geomotif.io.png import to_png
+from geomotif.io.svg import to_svg
+from array import array
+from itertools import chain
+
+def spatial_wire(name, params_json):
+    # The camera stays in the browser while the user orbits. Only changes
+    # to the underlying shape need a new set of vertices from Python.
+    motif = from_spec({"motif": name, "params": json.loads(params_json)})
+    mesh = motif.wire()
+    # Each run starts with a signed point count, negative for a loop.
+    # Keep coordinates as doubles across the WebAssembly boundary.
+    packed = array("d")
+    for path in mesh.paths:
+        packed.append(-len(path.points) if path.closed else len(path.points))
+        packed.extend(chain.from_iterable(path.points))
+    return packed.tobytes()
+
+def export_svg(name, params_json):
+    motif = from_spec({"motif": name, "params": json.loads(params_json)})
+    return to_svg(motif.build())
+
 from geomotif.core.transform import Affine
 
 _EXC = (ValueError, TypeError, KeyError, IndexError, ZeroDivisionError, OverflowError, RecursionError)
@@ -320,6 +341,8 @@ def export_gif(name, params_json, tracks_json, frames, fps, hold, easing, overla
       await micropip.install(E.WHEEL_URL);
       E.showProgress(0.85);
       await E.pyodide.runPythonAsync(E.PY_CODE);
+      E.pyWire = E.pyodide.globals.get("spatial_wire");
+      E.pyExportSvg = E.pyodide.globals.get("export_svg");
       E.pyRender = E.pyodide.globals.get("render_motif");
       E.pyExportPng = E.pyodide.globals.get("export_png");
       E.pyExportFramePng = E.pyodide.globals.get("export_stored_png");
